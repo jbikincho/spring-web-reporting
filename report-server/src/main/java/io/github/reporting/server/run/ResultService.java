@@ -11,18 +11,30 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 
+import org.bson.BsonMaximumSizeExceededException;
 import org.bson.types.ObjectId;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 /** Saves test results. When {@link #add} returns, the result and all its files are in the database. */
 @Service
 public class ResultService {
 
     private static final int MAX_TRIES = 20;
+
+    /**
+     * Attempts up to this number keep long texts in the document. An attempt has 5 texts, so 10 attempts with 64 KB
+     * each and 90 with 1 KB each need less than 4 MB. The limit depends only on the number of the attempt, so it also
+     * holds when attempts are saved at the same time.
+     */
+    private static final int ATTEMPTS_WITH_LONG_TEXT = 10;
 
     private final MongoTemplate mongo;
     private final RunService runs;
@@ -82,7 +94,12 @@ public class ResultService {
             }
             try {
                 var saved = mongo.save(merge(runId, existing, request, attempt));
+                // The "running" state of this attempt is replaced, so nothing points to its files any more.
+                files.delete(filesOf(existing, attempt.number()));
                 return new Added(saved.id(), saved.status(), true);
+            } catch (BsonMaximumSizeExceededException e) {
+                throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE,
+                        "The description of the test is too large. Only logs and files can have any length", e);
             } catch (OptimisticLockingFailureException | DuplicateKeyException e) {
                 // Another request changed the same test in between. Read it again and retry.
                 if (i == MAX_TRIES) {
@@ -101,6 +118,20 @@ public class ResultService {
         return existing.attempts().stream()
                 .filter(a -> a.number() == attempt.number())
                 .allMatch(a -> a.status() == TestStatus.RUNNING && attempt.status() != TestStatus.RUNNING);
+    }
+
+    private static List<String> filesOf(TestResult result, int attemptNumber) {
+        if (result == null) {
+            return List.of();
+        }
+        return result.attempts().stream().filter(a -> a.number() == attemptNumber).flatMap(a -> Stream.concat(
+                a.attachments().stream().map(Attachment::fileId),
+                Stream.of(a.stdout(), a.stderr(),
+                                a.failure() == null ? null : a.failure().message(),
+                                a.failure() == null ? null : a.failure().stackTrace(),
+                                a.skip() == null ? null : a.skip().details())
+                        .filter(Objects::nonNull).map(LogRef::fileId).filter(Objects::nonNull)))
+                .toList();
     }
 
     private static TestResult merge(ObjectId runId, TestResult existing, NewResult r, Attempt attempt) {
@@ -127,13 +158,14 @@ public class ResultService {
 
     private Attempt saveFiles(ObjectId runId, NewResult.NewAttempt a, List<? extends Upload> uploads,
             List<String> savedFiles) {
+        int limit = a.number() <= ATTEMPTS_WITH_LONG_TEXT ? FileStore.INLINE_LIMIT : FileStore.SMALL_INLINE_LIMIT;
         var failure = a.failure() == null ? null : new Attempt.Failure(a.failure().kind(), a.failure().type(),
-                saveLog(runId, "message.txt", a.failure().message(), savedFiles),
-                saveLog(runId, "stacktrace.txt", a.failure().stackTrace(), savedFiles));
+                saveLog(runId, "message.txt", a.failure().message(), limit, savedFiles),
+                saveLog(runId, "stacktrace.txt", a.failure().stackTrace(), limit, savedFiles));
         var skip = a.skip() == null ? null : new Attempt.Skip(a.skip().reason(),
-                saveLog(runId, "skip-details.txt", a.skip().details(), savedFiles));
-        var stdout = saveLog(runId, "stdout.txt", a.stdout(), savedFiles);
-        var stderr = saveLog(runId, "stderr.txt", a.stderr(), savedFiles);
+                saveLog(runId, "skip-details.txt", a.skip().details(), limit, savedFiles));
+        var stdout = saveLog(runId, "stdout.txt", a.stdout(), limit, savedFiles);
+        var stderr = saveLog(runId, "stderr.txt", a.stderr(), limit, savedFiles);
 
         var attachments = new ArrayList<Attachment>();
         for (Upload upload : uploads) {
@@ -157,8 +189,8 @@ public class ResultService {
                 stdout, stderr, attachments, orEmpty(a.missingAttachments()));
     }
 
-    private LogRef saveLog(ObjectId runId, String name, String text, List<String> savedFiles) {
-        var log = files.saveLog(runId, name, text);
+    private LogRef saveLog(ObjectId runId, String name, String text, int limit, List<String> savedFiles) {
+        var log = files.saveLog(runId, name, text, limit);
         if (log != null && log.fileId() != null) {
             savedFiles.add(log.fileId());
         }

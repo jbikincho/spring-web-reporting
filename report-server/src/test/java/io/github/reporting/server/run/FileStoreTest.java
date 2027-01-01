@@ -12,7 +12,7 @@ class FileStoreTest {
     void cutsAtTheLimit() {
         byte[] text = "a".repeat(FileStore.INLINE_LIMIT + 1).getBytes(StandardCharsets.UTF_8);
 
-        assertThat(FileStore.beginning(text)).hasSize(FileStore.INLINE_LIMIT);
+        assertThat(FileStore.beginning(text, FileStore.INLINE_LIMIT)).hasSize(FileStore.INLINE_LIMIT);
     }
 
     @Test
@@ -20,6 +20,7 @@ class FileStoreTest {
         // The two bytes of "ż" are on both sides of the limit.
         String before = "a".repeat(FileStore.INLINE_LIMIT - 1);
 
-        assertThat(FileStore.beginning((before + "ż and more").getBytes(StandardCharsets.UTF_8))).isEqualTo(before);
+        assertThat(FileStore.beginning((before + "ż and more").getBytes(StandardCharsets.UTF_8),
+                FileStore.INLINE_LIMIT)).isEqualTo(before);
     }
 }
