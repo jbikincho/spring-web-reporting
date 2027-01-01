@@ -100,7 +100,7 @@ spring-web-reporting/
 | `lastRunIndex` | Counter used to number runs |
 | `createdAt` | First use |
 
-A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two runs starting together never get the same number. Numbers are not reused, and a gap is possible if a start request fails halfway.
+A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two runs starting together never get the same number. Numbers are not reused, and a gap is possible if a start request fails halfway, or if two processes start the same shared run at the same moment.
 
 ### `runs`
 

@@ -141,10 +141,11 @@ class JUnitProjectsIT {
     void severalProcessesShareOneRun(boolean reuseForks) throws Exception {
         maven("junit", reporting(), "-DforkCount=2", "-DreuseForks=" + reuseForks, "-Dreport.externalKey=build-7");
 
-        assertThat(read("/runs/1")).contains("\"finished\":false");
+        // Not always run 1: when two processes start it at once, one of the two numbers is skipped.
+        assertThat(read("/runs/latest")).contains("\"finished\":false");
         post("/runs/finish?externalKey=build-7");
 
-        String run = read("/runs/1");
+        String run = read("/runs/latest");
         assertThat(run).contains("\"finished\":true");
         assertTotals(run, Map.of("total", 16, "passed", 6, "failed", 4, "skipped", 6, "configFailed", 1));
         assertThat(JsonPath.<Integer>read(read("/runs"), "$.totalItems")).isEqualTo(1);
