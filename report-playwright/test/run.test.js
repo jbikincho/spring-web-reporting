@@ -141,7 +141,7 @@ test('a too large video is left out, but the screenshot is kept', async () => {
   behaviour = (r) => (r.body.includes('VIDEO') ? { status: 413 } : STORED);
   const run = start();
   run.report(result('a', 'FAILED', { stdout: 'output' }), [
-    { name: 'video.webm', contentType: 'video/webm', body: Buffer.from('VIDEO') },
+    { name: 'video.webm', contentType: 'video/webm', body: Buffer.from('VIDEO'.repeat(1000)) },
     { name: 'a.png', contentType: 'image/png', body: Buffer.from('PICTURE') }]);
   await run.close(true);
 
@@ -152,12 +152,14 @@ test('a too large video is left out, but the screenshot is kept', async () => {
   assert.ok(finished());
 });
 
-test('a too large output is left out', async () => {
+test('a too large output is left out, but the screenshot is kept', async () => {
   behaviour = (r) => (r.body.includes('LONG') ? { status: 413 } : STORED);
   const run = start();
-  run.report(result('a', 'FAILED', { stdout: 'LONG' }));
+  run.report(result('a', 'FAILED', { stdout: 'LONG' }), [
+    { name: 'a.png', contentType: 'image/png', body: Buffer.from('PICTURE') }]);
   await run.close(true);
 
+  assert.match(results().at(-1).body, /PICTURE/);
   assert.match(results().at(-1).body, /standard output \(too large\)/);
   assert.ok(finished());
 });

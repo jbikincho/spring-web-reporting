@@ -173,4 +173,4 @@ Use a new key for every build. Results for a test that the run already has are i
 - **The server cannot be reached:** the tests run normally. Results wait in memory and are sent when the server is back. At the end the listener waits 3 seconds more and then prints how many results were not sent.
 - **The test process crashes:** failures before the crash are saved. The run stays "In progress", and after 5 minutes the report says that there is no activity.
 - **A result could not be sent:** the run is not marked as finished, so it never looks complete by mistake.
-- **A result is too large:** it is sent without files and output, and the report names what is missing.
+- **A result is too large** (over 50 MB for one file or 200 MB in total): it is sent without files and output. The Playwright reporter leaves out only the largest parts. The report names what is missing.

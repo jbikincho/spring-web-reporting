@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { hostname } from 'node:os';
 import { info, type Settings, warn } from './settings.js';
 
@@ -191,21 +191,22 @@ export class Run {
           return;
         }
         if (response.status === 413) {
-          const large = files.filter(isLarge);
-          if (large.length) {
-            // Videos and traces are the usual reason. The screenshot is worth another try.
-            result = withMissing(result, large);
-            json = JSON.stringify(result);
-            files = files.filter((file) => !isLarge(file));
-            continue;
+          // The server does not say what is too large. Without the largest part, the others are worth another try.
+          const sizes = await Promise.all(files.map(sizeOf));
+          const largest = sizes.indexOf(Math.max(...sizes));
+          const hasOutput = result.attempt.stdout !== undefined || result.attempt.stderr !== undefined;
+          if (hasOutput && !(sizes[largest] > Buffer.byteLength(json))) {
+            result = shorten(result, []);
+          } else if (files.length) {
+            result = withMissing(result, [files[largest]]);
+            files = files.filter((_, i) => i !== largest);
+          } else {
+            this.lost++;
+            warn(`A result was refused, because it is too large: ${result.testKey}`);
+            return;
           }
-          const short = JSON.stringify(shorten(result, files));
-          if (files.length || short !== json) {
-            result = shorten(result, files);
-            json = short;
-            files = [];
-            continue;
-          }
+          json = JSON.stringify(result);
+          continue;
         }
         if (!isTemporary(response)) {
           this.lost++;
@@ -280,8 +281,8 @@ async function form(result: Result, json: string, files: File[]): Promise<FormDa
   return data;
 }
 
-function isLarge(file: File): boolean {
-  return file.contentType.startsWith('video/') || file.contentType === 'application/zip';
+async function sizeOf(file: File): Promise<number> {
+  return file.body?.length ?? await stat(file.path!).then((found) => found.size, () => 0);
 }
 
 function withMissing(result: Result, files: File[], why = ' (too large)'): Result {
@@ -289,7 +290,7 @@ function withMissing(result: Result, files: File[], why = ' (too large)'): Resul
   return { ...result, attempt: { ...result.attempt, missingAttachments: missing } };
 }
 
-/** What is sent when the full result is too large: no files and no output. */
+/** The result without its output and the given files. */
 function shorten(result: Result, files: File[]): Result {
   const short = withMissing(result, files);
   for (const [field, name] of [['stdout', 'standard output'], ['stderr', 'standard error']] as const) {

@@ -182,6 +182,43 @@ class PlaywrightReporterIT extends RealProjects {
     }
 
     @Test
+    void videosAndTracesAreStoredWhenSwitchedOn() throws Exception {
+        String usual = url;
+        String other = "http://localhost:" + freePort();
+        var server = startServer(other, Map.of("REPORT_ACCEPT_VIDEOS", "true", "REPORT_ACCEPT_TRACES", "true"));
+        try {
+            url = other;
+            playwright(Map.of("VIDEO", "true"), "--project=chromium", "--grep=total", "--retries=0");
+
+            String failed = details(read("/runs/1/results"), "Cart › shows the total - chromium");
+            assertThat(JsonPath.<List<String>>read(failed, "$.attempts[0].missingAttachments")).isEmpty();
+            assertStored(failed, "video/webm", ".webm", 0x1A, 0x45, 0xDF, 0xA3);
+            assertStored(failed, "application/zip", "trace.zip", 'P', 'K', 3, 4);
+        } finally {
+            url = usual;
+            server.destroy();
+            server.waitFor(20, TimeUnit.SECONDS);
+        }
+    }
+
+    /** 50 MB is the limit for one file. The rest of the result must not get lost with a larger one. */
+    @Test
+    void onlyTheTooLargeFileIsLeftOut() throws Exception {
+        playwright(Map.of("LARGE_FILES", "true"), "--project=api", "--grep=large files");
+
+        String run = read("/runs/1");
+        assertThat(run).contains("\"finished\":true");
+        assertTotals(run, Map.of("total", 1, "passed", 1));
+        String test = details(read("/runs/1/results"), "has large files - api");
+        assertThat(JsonPath.<List<String>>read(test, "$.attempts[0].attachments[*].name"))
+                .containsExactly("allowed.bin", "small.txt");
+        assertThat(JsonPath.<List<Integer>>read(test, "$.attempts[0].attachments[*].size"))
+                .containsExactly(50 * 1024 * 1024, 5);
+        assertThat(JsonPath.<List<String>>read(test, "$.attempts[0].missingAttachments"))
+                .containsExactly("too-large.bin (too large)");
+    }
+
+    @Test
     void testsRunNormallyWithoutTheServer() throws Exception {
         String withoutReporting = playwright(Map.of("REPORT_URL", ""), "--project=api");
         String withoutServer = playwright(Map.of("REPORT_URL", "http://localhost:" + freePort()), "--project=api");
@@ -191,6 +228,19 @@ class PlaywrightReporterIT extends RealProjects {
     }
 
     // --- helpers
+
+    /** The file arrives complete, and as a download that the browser does not try to show. */
+    private static void assertStored(String result, String type, String name, int... start) throws Exception {
+        List<Map<String, Object>> files = JsonPath.read(result,
+                "$.attempts[0].attachments[?(@.contentType == '" + type + "')]");
+        assertThat(files).as(type).hasSize(1);
+        assertThat((String) files.getFirst().get("name")).endsWith(name);
+        var download = download((String) files.getFirst().get("fileId"));
+        assertThat(download.statusCode()).isEqualTo(200);
+        assertThat(download.body()).startsWith(start).hasSize(((Number) files.getFirst().get("size")).intValue());
+        assertThat(download.headers().firstValue("Content-Type")).contains("application/octet-stream");
+        assertThat(download.headers().firstValue("Content-Disposition").orElseThrow()).startsWith("attachment");
+    }
 
     private String playwright(Map<String, String> environment, String... options) throws Exception {
         return playwright(PROJECT, environment, options);

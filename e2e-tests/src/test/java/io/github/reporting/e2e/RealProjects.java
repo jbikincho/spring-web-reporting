@@ -51,22 +51,30 @@ abstract class RealProjects {
     static void startServer() throws Exception {
         MONGO.start();
         url = "http://localhost:" + freePort();
+        server = startServer(url, Map.of());
+    }
+
+    /** Starts one more server with the same database. */
+    static Process startServer(String url, Map<String, String> environment) throws Exception {
         var builder = new ProcessBuilder(JAVA, "-jar", ROOT.resolve("report-server/target/report-server.jar").toString(),
                 "--server.port=" + URI.create(url).getPort(), "--report.api-keys=" + KEY,
                 "--spring.mongodb.uri=" + MONGO.getReplicaSetUrl("reports"))
-                .redirectErrorStream(true).redirectOutput(Path.of("target/server.log").toFile());
-        server = builder.start();
+                .redirectErrorStream(true).redirectOutput(Path.of("target/server-" + URI.create(url).getPort() + ".log").toFile());
+        builder.environment().putAll(environment);
+        var process = builder.start();
         for (int i = 0; i < 120; i++) {
             try {
-                if (get("/actuator/health").statusCode() == 200) {
-                    return;
+                var health = HttpRequest.newBuilder(URI.create(url + "/actuator/health")).build();
+                if (HTTP.send(health, HttpResponse.BodyHandlers.discarding()).statusCode() == 200) {
+                    return process;
                 }
             } catch (IOException e) {
                 // Not listening yet.
             }
             Thread.sleep(500);
         }
-        throw new IllegalStateException("The server did not start, see target/server.log");
+        process.destroy();
+        throw new IllegalStateException("The server did not start, see target/server-*.log");
     }
 
     @AfterAll
@@ -214,7 +222,11 @@ abstract class RealProjects {
     }
 
     static byte[] image(String fileId) throws Exception {
+        return download(fileId).body();
+    }
+
+    static HttpResponse<byte[]> download(String fileId) throws Exception {
         return HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + fileId)).build(),
-                HttpResponse.BodyHandlers.ofByteArray()).body();
+                HttpResponse.BodyHandlers.ofByteArray());
     }
 }
