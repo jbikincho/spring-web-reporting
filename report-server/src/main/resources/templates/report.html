@@ -32,11 +32,13 @@
             <p class="verdict-sub" th:text="${run.summary}"></p>
             <progress th:if="${run.progressPercent != null}" max="100" th:value="${run.progressPercent}" aria-label="Tests done"></progress>
             <p class="inactive" th:if="${run.inactiveSince != null}">No activity since <time th:datetime="${run.inactiveSince}" th:text="${run.inactiveSince}"></time>. The test process may have stopped.</p>
+            <ul class="warnings inactive" th:unless="${run.warnings.isEmpty()}"><li th:each="w : ${run.warnings}" th:text="${w}"></li></ul>
           </div>
           <dl class="run-meta">
             <div><dt>Started</dt><dd><time th:datetime="${run.startedAt}" th:text="${run.startedAt}"></time></dd></div>
             <div><dt>Duration</dt><dd th:text="${run.duration}"></dd></div>
             <div th:if="${run.hostname != null}"><dt>Host</dt><dd th:text="${run.hostname}"></dd></div>
+            <div th:if="${run.imported}"><dt>Source</dt><dd><a th:href="@{/suites/{s}/runs/{i}/files(s=${run.suiteName},i=${run.index})}">Classes and report files</a></dd></div>
             <div th:each="m : ${run.meta}"><dt th:text="${m.name}"></dt><dd th:text="${m.value}"></dd></div>
           </dl>
         </div>

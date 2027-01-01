@@ -142,16 +142,19 @@ class RunReporterTest {
     }
 
     @Test
-    void tooLargeResultIsSentWithoutFilesAndOutput() {
-        behaviour = request -> request.body.contains("LONG OUTPUT") ? new Answer(413, "{}", 0) : Answer.STORED;
+    void onlyTheLargestPartsAreLeftOut() {
+        behaviour = request -> request.body.contains("LONG OUTPUT") || request.body.contains("VIDEO")
+                ? new Answer(413, "{}", 0) : Answer.STORED;
         var reporter = start(Map.of(), new RunReporter.Timing());
 
         reporter.report(failed("a").stdout("LONG OUTPUT")
-                .attachments(List.of(new Attachment("video.webm", "video/webm", new byte[10]))));
+                .attachments(List.of(new Attachment("video.webm", "video/webm", "VIDEO".repeat(10_000).getBytes()),
+                        new Attachment("a.png", "image/png", "PICTURE".getBytes()))));
         reporter.close(true);
 
-        assertThat(results()).hasSize(2);
-        assertThat(results().get(1).body).contains("video.webm (too large)", "standard output (too large)", "stackTrace");
+        assertThat(results()).hasSize(3);
+        assertThat(results().get(2).body).contains("PICTURE", "video.webm (too large)", "standard output (too large)",
+                "stackTrace").doesNotContain("a.png (too large)");
         assertThat(paths()).endsWith("/api/v1/suites/demo/runs/7/finish");
     }
 

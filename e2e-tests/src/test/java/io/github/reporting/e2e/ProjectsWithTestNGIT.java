@@ -35,6 +35,23 @@ class ProjectsWithTestNGIT extends RealProjects {
         assertThat(JsonPath.<Integer>read(read("/runs"), "$.totalItems")).isEqualTo(1);
     }
 
+    /** Newer versions of Surefire do not write testng-results.xml. */
+    @ParameterizedTest(name = "TestNG {0}, Surefire {1}")
+    @CsvSource({"7.13.0, 3.5.4", "7.5.1, 3.2.5", "7.6.1, 2.22.2"})
+    void importedFilesGiveTheSameCounts(String testng, String surefire) throws Exception {
+        maven("testng", reporting(), "-Dtestng.version=" + testng, "-Dsurefire.version=" + surefire);
+
+        String run = imported(work, "surefire-reports");
+        assertThat(run).contains("\"framework\":\"TESTNG\"", "\"warnings\":[]");
+        assertThat(totals(run)).isEqualTo(totals(read("/runs/1")));
+        String tests = "$[?(@.configMethod == false)].";
+        String imported = get("/api/v1/suites/" + suite + "-import/runs/1/results").body();
+        for (String field : List.of("testKey", "displayName", "signature", "status")) {
+            assertThat(JsonPath.<List<String>>read(imported, tests + field)).as(field)
+                    .containsExactlyInAnyOrderElementsOf(JsonPath.read(read("/runs/1/results"), tests + field));
+        }
+    }
+
     @Test
     void allFieldsAreStored() throws Exception {
         maven("testng", reporting());

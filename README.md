@@ -4,7 +4,7 @@ Stores test results from JUnit, TestNG and Playwright in MongoDB and serves them
 
 **To connect a test project, see the [guide](docs/GUIDE.md).**
 
-Current state: steps 1 to 6 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit, TestNG and Playwright tests report live. Import of report files comes next.
+Current state: steps 1 to 7 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit, TestNG and Playwright tests report live, and report files can be imported after a run. Automatic deletion of old runs and backup come next.
 
 ## Start with Docker
 

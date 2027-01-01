@@ -130,6 +130,11 @@ public class RunQueries {
         return summaries(criteria);
     }
 
+    /** Class-level data of an imported run, in order of time. */
+    public List<RunContainer> containers(Run run) {
+        return mongo.find(query(where("runId").is(run.id())).with(Sort.by("startedAt", "name", "_id")), RunContainer.class);
+    }
+
     /** One result with the text of its logs. */
     public TestResult result(Run run, String resultId) {
         var result = !ObjectId.isValid(resultId) ? null

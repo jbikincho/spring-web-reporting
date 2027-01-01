@@ -32,6 +32,15 @@ class JUnitProjectsIT extends RealProjects {
     }
 
     @Test
+    void importedFilesGiveTheSameCounts() throws Exception {
+        maven("junit", reporting(), "-Dsurefire.rerunFailingTestsCount=2");
+
+        String run = imported(work, "surefire-reports");
+        assertThat(run).contains("\"finished\":true", "\"warnings\":[]");
+        assertThat(totals(run)).isEqualTo(totals(read("/runs/1")));
+    }
+
+    @Test
     void detailsOfTests() throws Exception {
         maven("junit", reporting(), "-Dreport.meta=Branch=main;Browser=none", "-Dreport.title=Shop tests");
 

@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="com.northwind.ui.CheckoutTest" time="48.312" tests="7" errors="0" skipped="1" failures="2" timestamp="2026-10-07T21:03:41" hostname="ci-runner-07">
+  <properties>
+    <property name="java.version" value="21.0.4"/>
+    <property name="os.name" value="Linux"/>
+  </properties>
+  <testcase name="placeOrderAsGuest" classname="com.northwind.ui.CheckoutTest" time="9.814"/>
+  <testcase name="placeOrderWithSavedAddress(String)[1]" classname="com.northwind.ui.CheckoutTest" time="6.201"/>
+  <testcase name="placeOrderWithSavedAddress(String)[2]" classname="com.northwind.ui.CheckoutTest" time="6.007"/>
+  <testcase name="payWithExpiredCard" classname="com.northwind.ui.CheckoutTest" time="7.455">
+    <failure message="Expected order status &lt;CONFIRMED&gt; but was &lt;PAYMENT_DECLINED&gt;" type="org.opentest4j.AssertionFailedError"><![CDATA[org.opentest4j.AssertionFailedError: Expected order status <CONFIRMED> but was <PAYMENT_DECLINED>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.AssertionFailureBuilder.buildAndThrow(AssertionFailureBuilder.java:132)
+	at org.junit.jupiter.api.AssertEquals.failNotEqual(AssertEquals.java:197)
+	at org.junit.jupiter.api.AssertEquals.assertEquals(AssertEquals.java:182)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+	at com.northwind.ui.pages.OrderConfirmationPage.assertStatus(OrderConfirmationPage.java:58)
+	at com.northwind.ui.CheckoutTest.payWithExpiredCard(CheckoutTest.java:112)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)
+	at org.junit.jupiter.engine.execution.MethodInvocation.proceed(MethodInvocation.java:60)
+	at org.junit.jupiter.engine.execution.InvocationInterceptorChain$ValidatingInvocation.proceed(InvocationInterceptorChain.java:131)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.intercept(TimeoutExtension.java:156)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestableMethod(TimeoutExtension.java:147)
+	at org.junit.jupiter.engine.extension.TimeoutExtension.interceptTestMethod(TimeoutExtension.java:86)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker$ReflectiveInterceptorCall.lambda$ofVoidMethod$0(InterceptingExecutableInvoker.java:103)
+	at org.junit.jupiter.engine.execution.InterceptingExecutableInvoker.lambda$invoke$0(InterceptingExecutableInvoker.java:93)
+	at org.junit.platform.engine.support.hierarchical.NodeTestTask.executeRecursively(NodeTestTask.java:141)
+	at org.apache.maven.surefire.junitplatform.JUnitPlatformProvider.invokeAllTests(JUnitPlatformProvider.java:150)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:507)
+]]></failure>
+    <system-out><![CDATA[21:04:05.118 INFO  CheckoutTest - Opening https://staging.northwind.shop/checkout/payment
+21:04:07.902 INFO  PaymentPage - Entering card ending 4242, expiry 09/26
+21:04:09.441 WARN  PaymentGatewayStub - Gateway responded 402: card_expired
+21:04:12.010 INFO  ScreenshotExtension - Saved screenshot
+[[ATTACHMENT|/builds/northwind/shop-ui/target/screenshots/CheckoutTest_payWithExpiredCard_2026-10-07T21-04-12.png]]
+]]></system-out>
+  </testcase>
+  <testcase name="applyDiscountCode" classname="com.northwind.ui.CheckoutTest" time="5.903">
+    <failure message="Cart total ==&gt; expected: &lt;117.60&gt; but was: &lt;156.80&gt;" type="org.opentest4j.AssertionFailedError"><![CDATA[org.opentest4j.AssertionFailedError: Cart total ==> expected: <117.60> but was: <156.80>
+	at org.junit.jupiter.api.AssertionFailureBuilder.build(AssertionFailureBuilder.java:151)
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:1156)
+	at com.northwind.ui.pages.CartPage.assertTotal(CartPage.java:74)
+	at com.northwind.ui.CheckoutTest.applyDiscountCode(CheckoutTest.java:89)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+	at org.junit.platform.commons.util.ReflectionUtils.invokeMethod(ReflectionUtils.java:728)
+]]></failure>
+    <system-out><![CDATA[21:03:59.204 INFO  CartPage - Applying discount code AUTUMN25
+21:04:00.877 DEBUG CartPage - Discount banner not visible after 1500 ms
+]]></system-out>
+  </testcase>
+  <testcase name="retryShipmentQuote" classname="com.northwind.ui.CheckoutTest" time="8.120">
+    <flakyFailure message="Shipping options did not load within 5 s" type="org.openqa.selenium.TimeoutException">
+      <stackTrace><![CDATA[org.openqa.selenium.TimeoutException: Shipping options did not load within 5 s
+	at org.openqa.selenium.support.ui.WebDriverWait.timeoutException(WebDriverWait.java:84)
+	at com.northwind.ui.pages.ShippingPage.waitForOptions(ShippingPage.java:41)
+	at com.northwind.ui.CheckoutTest.retryShipmentQuote(CheckoutTest.java:131)]]></stackTrace>
+      <system-out><![CDATA[screenshot: target/screenshots/CheckoutTest_retryShipmentQuote-attempt1.png]]></system-out>
+    </flakyFailure>
+  </testcase>
+  <testcase name="payWithPayPal" classname="com.northwind.ui.CheckoutTest" time="0.0">
+    <skipped message="PayPal sandbox is unavailable until NW-2214 is fixed"/>
+  </testcase>
+</testsuite>

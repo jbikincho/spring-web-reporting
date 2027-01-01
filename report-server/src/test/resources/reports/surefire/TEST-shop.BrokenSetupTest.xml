@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="shop.BrokenSetupTest" time="0.0" tests="1" errors="1" skipped="0" failures="0" flakes="0">
+  <properties>
+    <property name="os.name" value="Mac OS X"/>
+    <property name="user.language" value="en"/>
+    <property name="java.version.date" value="2026-11-17"/>
+    <property name="java.version" value="25.0.5.1"/>
+  </properties>
+  <testcase name="initializationError" classname="shop.BrokenSetupTest" time="0.008">
+    <error message="No database" type="java.lang.IllegalStateException"><![CDATA[java.lang.IllegalStateException: No database
+	at shop.BrokenSetupTest.connect(BrokenSetupTest.java:10)
+]]></error>
+    <rerunError message="No database" type="java.lang.IllegalStateException">
+      <stackTrace><![CDATA[java.lang.IllegalStateException: No database
+	at shop.BrokenSetupTest.connect(BrokenSetupTest.java:10)
+]]></stackTrace>
+    </rerunError>
+    <rerunError message="No database" type="java.lang.IllegalStateException">
+      <stackTrace><![CDATA[java.lang.IllegalStateException: No database
+	at shop.BrokenSetupTest.connect(BrokenSetupTest.java:10)
+]]></stackTrace>
+    </rerunError>
+  </testcase>
+</testsuite>

@@ -62,6 +62,6 @@ class FormatTest {
 
     private static RunView view(Totals totals, boolean finished) {
         return RunView.of(new Run(null, "checkout-ui", 1, null, null, Framework.JUNIT, finished,
-                finished ? totals.outcome() : null, NOW, NOW, NOW, 97_056L, null, null, List.of(), totals), NOW);
+                finished ? totals.outcome() : null, NOW, NOW, NOW, 97_056L, null, null, List.of(), totals, null, null), NOW);
     }
 }

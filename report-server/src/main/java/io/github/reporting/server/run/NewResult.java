@@ -47,6 +47,16 @@ public record NewResult(
             String stdout,
             String stderr,
             List<String> missingAttachments) {
+
+        public NewAttempt withMissing(List<String> names) {
+            return new NewAttempt(number, status, sourceStatus, startedAt, finishedAt, durationMs, failure, skip,
+                    stdout, stderr, names);
+        }
+    }
+
+    public NewResult withAttempt(NewAttempt other) {
+        return new NewResult(testKey, container, className, methodName, displayName, signature, description,
+                parameters, tags, dependsOnMethods, dependsOnGroups, dataProvider, configMethod, extra, other);
     }
 
     public record NewFailure(@NotNull FailureKind kind, String type, String message, String stackTrace) {

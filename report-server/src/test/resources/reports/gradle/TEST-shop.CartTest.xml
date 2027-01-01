@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="shop.CartTest" tests="11" skipped="2" failures="4" errors="0" timestamp="2027-01-01T19:13:31.466Z" hostname="ci-runner-07" time="0.038">
+  <properties/>
+  <testcase name="totalIsWrong(TestReporter)" classname="shop.CartTest" time="0.013">
+    <properties>
+    </properties>
+    <failure message="org.opentest4j.AssertionFailedError: Cart total ==&gt; expected: &lt;118&gt; but was: &lt;157&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: Cart total ==&gt; expected: &lt;118&gt; but was: &lt;157&gt;
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:601)
+	at shop.CartTest.totalIsWrong(CartTest.java:39)
+</failure>
+  </testcase>
+  <testcase name="breaks()" classname="shop.CartTest" time="0.001">
+    <failure message="java.lang.IllegalStateException: No connection" type="java.lang.IllegalStateException">java.lang.IllegalStateException: No connection
+	at shop.CartTest.breaks(CartTest.java:44)
+</failure>
+  </testcase>
+  <testcase name="[1] 1" classname="shop.CartTest" time="0.003"/>
+  <testcase name="[2] 99" classname="shop.CartTest" time="0.001"/>
+  <testcase name="addsItem()" classname="shop.CartTest" time="0.0">
+    <properties>
+    </properties>
+  </testcase>
+  <testcase name="initializationError" classname="shop.CartTest" time="0.0">
+    <failure message="org.junit.platform.commons.PreconditionViolationException: Could not find factory method [noSuchMethod] in class [shop.CartTest]" type="org.junit.platform.commons.PreconditionViolationException">org.junit.platform.commons.PreconditionViolationException: Could not find factory method [noSuchMethod] in class [shop.CartTest]
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.Spliterators$ArraySpliterator.forEachRemaining(Spliterators.java:1024)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.ArrayList$ArrayListSpliterator.forEachRemaining(ArrayList.java:1716)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.stream.ReferencePipeline$7$1FlatMap.accept(ReferencePipeline.java:293)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.stream.ReferencePipeline$3$1.accept(ReferencePipeline.java:214)
+	at java.base/java.util.Collections$2.tryAdvance(Collections.java:5182)
+	at java.base/java.util.Collections$2.forEachRemaining(Collections.java:5190)
+	at java.base/java.util.stream.AbstractPipeline.copyInto(AbstractPipeline.java:570)
+	at java.base/java.util.stream.AbstractPipeline.wrapAndCopyInto(AbstractPipeline.java:560)
+	at java.base/java.util.stream.ForEachOps$ForEachOp.evaluateSequential(ForEachOps.java:153)
+	at java.base/java.util.stream.ForEachOps$ForEachOp$OfRef.evaluateSequential(ForEachOps.java:176)
+	at java.base/java.util.stream.AbstractPipeline.evaluate(AbstractPipeline.java:265)
+	at java.base/java.util.stream.ReferencePipeline.forEach(ReferencePipeline.java:632)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+</failure>
+  </testcase>
+  <testcase name="onlyInStaging()" classname="shop.CartTest" time="0.002">
+    <skipped message="org.opentest4j.TestAbortedException: Assumption failed: Not in staging" type="org.opentest4j.TestAbortedException">org.opentest4j.TestAbortedException: Assumption failed: Not in staging
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:340)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:127)
+	at shop.CartTest.onlyInStaging(CartTest.java:60)
+</skipped>
+  </testcase>
+  <testcase name="flaky()" classname="shop.CartTest" time="0.001">
+    <failure message="org.opentest4j.AssertionFailedError: expected: &lt;2&gt; but was: &lt;1&gt;" type="org.opentest4j.AssertionFailedError">org.opentest4j.AssertionFailedError: expected: &lt;2&gt; but was: &lt;1&gt;
+	at org.junit.jupiter.api.Assertions.assertEquals(Assertions.java:569)
+	at shop.CartTest.flaky(CartTest.java:50)
+</failure>
+  </testcase>
+  <testcase name="later()" classname="shop.CartTest" time="0.0">
+    <skipped/>
+  </testcase>
+  <testcase name="red" classname="shop.CartTest" time="0.0"/>
+  <testcase name="blue" classname="shop.CartTest" time="0.0"/>
+  <system-out><![CDATA[Adding an item
+]]></system-out>
+  <system-err><![CDATA[A warning
+]]></system-err>
+</testsuite>

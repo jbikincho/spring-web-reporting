@@ -32,7 +32,9 @@ public record RunView(
         List<NameValue> meta,
         Totals totals,
         Integer progressPercent,
-        Instant inactiveSince) {
+        Instant inactiveSince,
+        List<String> warnings,
+        boolean imported) {
 
     private static final Duration INACTIVE_AFTER = Duration.ofMinutes(5);
 
@@ -45,7 +47,7 @@ public record RunView(
                 run.finished(), run.finished() ? "Finished" : "In progress", style(run),
                 run.finished() ? finishedVerdict(run.totals()) : progressVerdict(run.totals()),
                 summary(run, duration), run.startedAt(), duration, run.hostname(), run.meta(), run.totals(),
-                progress(run), inactive ? run.lastActivityAt() : null);
+                progress(run), inactive ? run.lastActivityAt() : null, run.warnings(), !run.rawReports().isEmpty());
     }
 
     private static String style(Run run) {

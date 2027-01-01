@@ -1,0 +1,1182 @@
+{
+  "config": {
+    "argv": [
+      "/usr/bin/node",
+      "/builds/shop/node_modules/.bin/playwright",
+      "test",
+      "--reporter=json"
+    ],
+    "configFile": "/builds/shop/playwright.config.ts",
+    "rootDir": "/builds/shop/tests",
+    "failOnFlakyTests": false,
+    "forbidOnly": false,
+    "fullyParallel": false,
+    "globalSetup": null,
+    "globalTeardown": null,
+    "globalTimeout": 0,
+    "grep": {},
+    "grepInvert": null,
+    "maxFailures": 0,
+    "metadata": {
+      "actualWorkers": 2
+    },
+    "preserveOutput": "always",
+    "projects": [
+      {
+        "outputDir": "/builds/shop/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "chromium",
+        "name": "chromium",
+        "testDir": "/builds/shop/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/cart/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/builds/shop/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "webkit",
+        "name": "webkit",
+        "testDir": "/builds/shop/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/cart/"
+        ],
+        "timeout": 30000
+      },
+      {
+        "outputDir": "/builds/shop/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "id": "api",
+        "name": "api",
+        "testDir": "/builds/shop/tests",
+        "testIgnore": [],
+        "testMatch": [
+          "/api/"
+        ],
+        "timeout": 30000
+      }
+    ],
+    "filteredProjects": [
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/builds/shop/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "chromium",
+        "testDir": "/builds/shop/tests",
+        "snapshotDir": "/builds/shop/tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 30000,
+        "use": {
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "trace": "off",
+          "browserName": "chromium"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "chromium"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/builds/shop/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "webkit",
+        "testDir": "/builds/shop/tests",
+        "snapshotDir": "/builds/shop/tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 30000,
+        "use": {
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "trace": "off",
+          "browserName": "webkit"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "webkit"
+      },
+      {
+        "grep": {},
+        "grepInvert": null,
+        "outputDir": "/builds/shop/test-results",
+        "repeatEach": 1,
+        "retries": 1,
+        "metadata": {
+          "actualWorkers": 2
+        },
+        "name": "api",
+        "testDir": "/builds/shop/tests",
+        "snapshotDir": "/builds/shop/tests",
+        "testIgnore": [],
+        "testMatch": {},
+        "timeout": 30000,
+        "use": {
+          "screenshot": "only-on-failure",
+          "video": "off",
+          "trace": "off"
+        },
+        "dependencies": [],
+        "ignoreSnapshots": false,
+        "webServer": [],
+        "__projectId": "api"
+      }
+    ],
+    "quiet": false,
+    "reporter": [
+      [
+        "json"
+      ]
+    ],
+    "reportSlowTests": {
+      "max": 5,
+      "threshold": 300000
+    },
+    "shard": null,
+    "tags": [],
+    "updateSnapshots": "default",
+    "updateSourceMethod": "patch",
+    "version": "1.66.1",
+    "workers": 2,
+    "webServer": null
+  },
+  "suites": [
+    {
+      "title": "cart.spec.ts",
+      "file": "cart.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [],
+      "suites": [
+        {
+          "title": "Cart",
+          "file": "cart.spec.ts",
+          "line": 4,
+          "column": 6,
+          "specs": [
+            {
+              "title": "adds an item",
+              "ok": true,
+              "tags": [
+                "smoke"
+              ],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "issue",
+                      "description": "SHOP-1",
+                      "location": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "line": 5,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 144,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "Adding an item\n"
+                        }
+                      ],
+                      "stderr": [
+                        {
+                          "text": "\u001b[33mA warning\u001b[39m\n"
+                        }
+                      ],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "open the shop",
+                          "duration": 15
+                        }
+                      ],
+                      "startTime": "2027-01-01T19:13:32.234Z",
+                      "annotations": [
+                        {
+                          "type": "issue",
+                          "description": "SHOP-1",
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "line": 5,
+                            "column": 3
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "issue",
+                      "description": "SHOP-1",
+                      "location": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "line": 5,
+                        "column": 3
+                      }
+                    }
+                  ],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 388,
+                      "errors": [],
+                      "stdout": [
+                        {
+                          "text": "Adding an item\n"
+                        }
+                      ],
+                      "stderr": [
+                        {
+                          "text": "\u001b[33mA warning\u001b[39m\n"
+                        }
+                      ],
+                      "retry": 0,
+                      "steps": [
+                        {
+                          "title": "open the shop",
+                          "duration": 8
+                        }
+                      ],
+                      "startTime": "2027-01-01T19:13:32.232Z",
+                      "annotations": [
+                        {
+                          "type": "issue",
+                          "description": "SHOP-1",
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "line": 5,
+                            "column": 3
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1981448f0b79506fb670-fb5635665c428025de00",
+              "file": "cart.spec.ts",
+              "line": 5,
+              "column": 3
+            },
+            {
+              "title": "works on the second try",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 0,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 83,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /builds/shop/tests/cart.spec.ts:14:28",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 28,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m   test(\u001b[32m'works on the second try'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m testInfo) \u001b[33m=>\u001b[39m {\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[32m'<h1>Shop</h1>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     expect(testInfo\u001b[33m.\u001b[39mretry)\u001b[33m.\u001b[39mtoBe(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   test(\u001b[32m'shows the total'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 28,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  12 |   test('works on the second try', async ({ page }, testInfo) => {\n  13 |     await page.setContent('<h1>Shop</h1>');\n> 14 |     expect(testInfo.retry).toBe(1);\n     |                            ^\n  15 |   });\n  16 |\n  17 |   test('shows the total', async ({ page }) => {\n    at /builds/shop/tests/cart.spec.ts:14:28"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:32.513Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/builds/shop/test-results/cart-Cart-works-on-the-second-try-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-works-on-the-second-try-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 28,
+                        "line": 14
+                      }
+                    },
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "passed",
+                      "duration": 57,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2027-01-01T19:13:32.775Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "flaky"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 1,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 156,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n    at /builds/shop/tests/cart.spec.ts:14:28",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 28,
+                          "line": 14
+                        },
+                        "snippet": " \u001b[90m 12 |\u001b[39m   test(\u001b[32m'works on the second try'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }\u001b[33m,\u001b[39m testInfo) \u001b[33m=>\u001b[39m {\n \u001b[90m 13 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[32m'<h1>Shop</h1>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 14 |\u001b[39m     expect(testInfo\u001b[33m.\u001b[39mretry)\u001b[33m.\u001b[39mtoBe(\u001b[35m1\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                            \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 15 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 16 |\u001b[39m\n \u001b[90m 17 |\u001b[39m   test(\u001b[32m'shows the total'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 28,
+                            "line": 14
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m1\u001b[39m\nReceived: \u001b[31m0\u001b[39m\n\n  12 |   test('works on the second try', async ({ page }, testInfo) => {\n  13 |     await page.setContent('<h1>Shop</h1>');\n> 14 |     expect(testInfo.retry).toBe(1);\n     |                            ^\n  15 |   });\n  16 |\n  17 |   test('shows the total', async ({ page }) => {\n    at /builds/shop/tests/cart.spec.ts:14:28"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:32.799Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/builds/shop/test-results/cart-Cart-works-on-the-second-try-webkit/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-works-on-the-second-try-webkit/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 28,
+                        "line": 14
+                      }
+                    },
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 1,
+                      "status": "passed",
+                      "duration": 227,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2027-01-01T19:13:33.101Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "flaky"
+                }
+              ],
+              "id": "1981448f0b79506fb670-a801e37437a492071bb4",
+              "file": "cart.spec.ts",
+              "line": 12,
+              "column": 3
+            },
+            {
+              "title": "shows the total",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 2,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 346,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n    at /builds/shop/tests/cart.spec.ts:19:38",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 38,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'shows the total'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[32m'<h1>157</h1>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'h1'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'118'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m300\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'accepts vouchers'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 38,
+                            "line": 19
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n\n  17 |   test('shows the total', async ({ page }) => {\n  18 |     await page.setContent('<h1>157</h1>');\n> 19 |     await expect(page.locator('h1')).toHaveText('118', { timeout: 300 });\n     |                                      ^\n  20 |   });\n  21 |\n  22 |   test('accepts vouchers', async () => {\n    at /builds/shop/tests/cart.spec.ts:19:38"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:32.903Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-chromium/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 38,
+                        "line": 19
+                      }
+                    },
+                    {
+                      "workerIndex": 4,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 370,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n    at /builds/shop/tests/cart.spec.ts:19:38",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 38,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'shows the total'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[32m'<h1>157</h1>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'h1'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'118'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m300\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'accepts vouchers'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 38,
+                            "line": 19
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n\n  17 |   test('shows the total', async ({ page }) => {\n  18 |     await page.setContent('<h1>157</h1>');\n> 19 |     await expect(page.locator('h1')).toHaveText('118', { timeout: 300 });\n     |                                      ^\n  20 |   });\n  21 |\n  22 |   test('accepts vouchers', async () => {\n    at /builds/shop/tests/cart.spec.ts:19:38"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2027-01-01T19:13:33.445Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-chromium-retry1/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-chromium-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 38,
+                        "line": 19
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 3,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 444,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n    at /builds/shop/tests/cart.spec.ts:19:38",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 38,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'shows the total'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[32m'<h1>157</h1>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'h1'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'118'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m300\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'accepts vouchers'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 38,
+                            "line": 19
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n\n  17 |   test('shows the total', async ({ page }) => {\n  18 |     await page.setContent('<h1>157</h1>');\n> 19 |     await expect(page.locator('h1')).toHaveText('118', { timeout: 300 });\n     |                                      ^\n  20 |   });\n  21 |\n  22 |   test('accepts vouchers', async () => {\n    at /builds/shop/tests/cart.spec.ts:19:38"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:33.458Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-webkit/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-webkit/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 38,
+                        "line": 19
+                      }
+                    },
+                    {
+                      "workerIndex": 6,
+                      "parallelIndex": 1,
+                      "status": "failed",
+                      "duration": 495,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n    at /builds/shop/tests/cart.spec.ts:19:38",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 38,
+                          "line": 19
+                        },
+                        "snippet": " \u001b[90m 17 |\u001b[39m   test(\u001b[32m'shows the total'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m ({ page }) \u001b[33m=>\u001b[39m {\n \u001b[90m 18 |\u001b[39m     \u001b[36mawait\u001b[39m page\u001b[33m.\u001b[39msetContent(\u001b[32m'<h1>157</h1>'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 19 |\u001b[39m     \u001b[36mawait\u001b[39m expect(page\u001b[33m.\u001b[39mlocator(\u001b[32m'h1'\u001b[39m))\u001b[33m.\u001b[39mtoHaveText(\u001b[32m'118'\u001b[39m\u001b[33m,\u001b[39m { timeout\u001b[33m:\u001b[39m \u001b[35m300\u001b[39m })\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m                                      \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 20 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 21 |\u001b[39m\n \u001b[90m 22 |\u001b[39m   test(\u001b[32m'accepts vouchers'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 38,
+                            "line": 19
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mlocator\u001b[39m\u001b[2m).\u001b[22mtoHaveText\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m)\u001b[22m failed\n\nLocator:  locator('h1')\nExpected: \u001b[32m\"1\u001b[7m18\u001b[27m\"\u001b[39m\nReceived: \u001b[31m\"1\u001b[7m57\u001b[27m\"\u001b[39m\nTimeout:  300ms\n\nCall log:\n\u001b[2m  - Expect \"toHaveText\" locator('h1') with timeout 300ms\u001b[22m\n\u001b[2m  - waiting for locator('h1')\u001b[22m\n\u001b[2m    7 × locator resolved to <h1>157</h1>\u001b[22m\n\u001b[2m      - unexpected value \"157\"\u001b[22m\n\n\n  17 |   test('shows the total', async ({ page }) => {\n  18 |     await page.setContent('<h1>157</h1>');\n> 19 |     await expect(page.locator('h1')).toHaveText('118', { timeout: 300 });\n     |                                      ^\n  20 |   });\n  21 |\n  22 |   test('accepts vouchers', async () => {\n    at /builds/shop/tests/cart.spec.ts:19:38"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2027-01-01T19:13:34.056Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "screenshot",
+                          "contentType": "image/png",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-webkit-retry1/test-failed-1.png"
+                        },
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-shows-the-total-webkit-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 38,
+                        "line": 19
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "1981448f0b79506fb670-083a1a3d0293894f6f9d",
+              "file": "cart.spec.ts",
+              "line": 17,
+              "column": 3
+            },
+            {
+              "title": "accepts vouchers",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "description": "Known bug SHOP-2",
+                      "location": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "line": 23,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 2,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at /builds/shop/tests/cart.spec.ts:24:15",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 15,
+                          "line": 24
+                        },
+                        "snippet": " \u001b[90m 22 |\u001b[39m   test(\u001b[32m'accepts vouchers'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n \u001b[90m 23 |\u001b[39m     test\u001b[33m.\u001b[39mfail(\u001b[36mtrue\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'Known bug SHOP-2'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 24 |\u001b[39m     expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 25 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 26 |\u001b[39m\n \u001b[90m 27 |\u001b[39m   test(\u001b[32m'ships abroad'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 15,
+                            "line": 24
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n  22 |   test('accepts vouchers', async () => {\n  23 |     test.fail(true, 'Known bug SHOP-2');\n> 24 |     expect(1).toBe(2);\n     |               ^\n  25 |   });\n  26 |\n  27 |   test('ships abroad', async () => {\n    at /builds/shop/tests/cart.spec.ts:24:15"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:34.039Z",
+                      "annotations": [
+                        {
+                          "type": "fail",
+                          "description": "Known bug SHOP-2",
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "line": 23,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-accepts-vouchers-chromium/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 15,
+                        "line": 24
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "fail",
+                      "description": "Known bug SHOP-2",
+                      "location": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "line": 23,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "failed",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 2,
+                      "error": {
+                        "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m",
+                        "stack": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n    at /builds/shop/tests/cart.spec.ts:24:15",
+                        "location": {
+                          "file": "/builds/shop/tests/cart.spec.ts",
+                          "column": 15,
+                          "line": 24
+                        },
+                        "snippet": " \u001b[90m 22 |\u001b[39m   test(\u001b[32m'accepts vouchers'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {\n \u001b[90m 23 |\u001b[39m     test\u001b[33m.\u001b[39mfail(\u001b[36mtrue\u001b[39m\u001b[33m,\u001b[39m \u001b[32m'Known bug SHOP-2'\u001b[39m)\u001b[33m;\u001b[39m\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m 24 |\u001b[39m     expect(\u001b[35m1\u001b[39m)\u001b[33m.\u001b[39mtoBe(\u001b[35m2\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m               \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m 25 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m 26 |\u001b[39m\n \u001b[90m 27 |\u001b[39m   test(\u001b[32m'ships abroad'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "column": 15,
+                            "line": 24
+                          },
+                          "message": "Error: \u001b[2mexpect(\u001b[22m\u001b[31mreceived\u001b[39m\u001b[2m).\u001b[22mtoBe\u001b[2m(\u001b[22m\u001b[32mexpected\u001b[39m\u001b[2m) // Object.is equality\u001b[22m\n\nExpected: \u001b[32m2\u001b[39m\nReceived: \u001b[31m1\u001b[39m\n\n  22 |   test('accepts vouchers', async () => {\n  23 |     test.fail(true, 'Known bug SHOP-2');\n> 24 |     expect(1).toBe(2);\n     |               ^\n  25 |   });\n  26 |\n  27 |   test('ships abroad', async () => {\n    at /builds/shop/tests/cart.spec.ts:24:15"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:34.828Z",
+                      "annotations": [
+                        {
+                          "type": "fail",
+                          "description": "Known bug SHOP-2",
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "line": 23,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/cart-Cart-accepts-vouchers-webkit/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "column": 15,
+                        "line": 24
+                      }
+                    }
+                  ],
+                  "status": "expected"
+                }
+              ],
+              "id": "1981448f0b79506fb670-cdcc4b5f16c205363cf8",
+              "file": "cart.spec.ts",
+              "line": 22,
+              "column": 3
+            },
+            {
+              "title": "ships abroad",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Not in staging",
+                      "location": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "line": 28,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "chromium",
+                  "projectName": "chromium",
+                  "results": [
+                    {
+                      "workerIndex": 5,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:34.049Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Not in staging",
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "line": 28,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                },
+                {
+                  "timeout": 30000,
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Not in staging",
+                      "location": {
+                        "file": "/builds/shop/tests/cart.spec.ts",
+                        "line": 28,
+                        "column": 10
+                      }
+                    }
+                  ],
+                  "expectedStatus": "skipped",
+                  "projectId": "webkit",
+                  "projectName": "webkit",
+                  "results": [
+                    {
+                      "workerIndex": 10,
+                      "parallelIndex": 0,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:34.837Z",
+                      "annotations": [
+                        {
+                          "type": "skip",
+                          "description": "Not in staging",
+                          "location": {
+                            "file": "/builds/shop/tests/cart.spec.ts",
+                            "line": 28,
+                            "column": 10
+                          }
+                        }
+                      ],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "1981448f0b79506fb670-58a92a870e890d9e0c31",
+              "file": "cart.spec.ts",
+              "line": 27,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "api.spec.ts",
+      "file": "api.spec.ts",
+      "column": 0,
+      "line": 0,
+      "specs": [
+        {
+          "title": "waits",
+          "ok": true,
+          "tags": [],
+          "tests": [
+            {
+              "timeout": 30000,
+              "annotations": [
+                {
+                  "type": "skip",
+                  "description": "Only for the interrupted run",
+                  "location": {
+                    "file": "/builds/shop/tests/api.spec.ts",
+                    "line": 16,
+                    "column": 8
+                  }
+                }
+              ],
+              "expectedStatus": "skipped",
+              "projectId": "api",
+              "projectName": "api",
+              "results": [
+                {
+                  "workerIndex": 9,
+                  "parallelIndex": 0,
+                  "status": "skipped",
+                  "duration": 0,
+                  "errors": [],
+                  "stdout": [],
+                  "stderr": [],
+                  "retry": 0,
+                  "startTime": "2027-01-01T19:13:34.531Z",
+                  "annotations": [
+                    {
+                      "type": "skip",
+                      "description": "Only for the interrupted run",
+                      "location": {
+                        "file": "/builds/shop/tests/api.spec.ts",
+                        "line": 16,
+                        "column": 8
+                      }
+                    }
+                  ],
+                  "attachments": []
+                }
+              ],
+              "status": "skipped"
+            }
+          ],
+          "id": "1ea1b1599cbc08f16936-de70de95c7df1e113627",
+          "file": "api.spec.ts",
+          "line": 15,
+          "column": 1
+        }
+      ],
+      "suites": [
+        {
+          "title": "Orders",
+          "file": "api.spec.ts",
+          "line": 5,
+          "column": 6,
+          "specs": [
+            {
+              "title": "can be created",
+              "ok": false,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": 7,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 0,
+                      "error": {
+                        "message": "TypeError: No database",
+                        "stack": "TypeError: No database\n    at /builds/shop/tests/api.spec.ts:7:11",
+                        "location": {
+                          "file": "/builds/shop/tests/api.spec.ts",
+                          "column": 11,
+                          "line": 7
+                        },
+                        "snippet": " \u001b[90m  5 |\u001b[39m test\u001b[33m.\u001b[39mdescribe(\u001b[32m'Orders'\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {\n \u001b[90m  6 |\u001b[39m   test\u001b[33m.\u001b[39mbeforeAll(() \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  7 |\u001b[39m     \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mTypeError\u001b[39m(\u001b[32m'No database'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m  8 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m  9 |\u001b[39m\n \u001b[90m 10 |\u001b[39m   test(\u001b[32m'can be created'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/api.spec.ts",
+                            "column": 11,
+                            "line": 7
+                          },
+                          "message": "TypeError: No database\n\n   5 | test.describe('Orders', () => {\n   6 |   test.beforeAll(() => {\n>  7 |     throw new TypeError('No database');\n     |           ^\n   8 |   });\n   9 |\n  10 |   test('can be created', async () => {});\n    at /builds/shop/tests/api.spec.ts:7:11"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:34.193Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/api-Orders-can-be-created-api/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/api.spec.ts",
+                        "column": 11,
+                        "line": 7
+                      }
+                    },
+                    {
+                      "workerIndex": 8,
+                      "parallelIndex": 0,
+                      "status": "failed",
+                      "duration": 0,
+                      "error": {
+                        "message": "TypeError: No database",
+                        "stack": "TypeError: No database\n    at /builds/shop/tests/api.spec.ts:7:11",
+                        "location": {
+                          "file": "/builds/shop/tests/api.spec.ts",
+                          "column": 11,
+                          "line": 7
+                        },
+                        "snippet": " \u001b[90m  5 |\u001b[39m test\u001b[33m.\u001b[39mdescribe(\u001b[32m'Orders'\u001b[39m\u001b[33m,\u001b[39m () \u001b[33m=>\u001b[39m {\n \u001b[90m  6 |\u001b[39m   test\u001b[33m.\u001b[39mbeforeAll(() \u001b[33m=>\u001b[39m {\n\u001b[31m\u001b[1m>\u001b[22m\u001b[39m\u001b[90m  7 |\u001b[39m     \u001b[36mthrow\u001b[39m \u001b[36mnew\u001b[39m \u001b[33mTypeError\u001b[39m(\u001b[32m'No database'\u001b[39m)\u001b[33m;\u001b[39m\n \u001b[90m    |\u001b[39m           \u001b[31m\u001b[1m^\u001b[22m\u001b[39m\n \u001b[90m  8 |\u001b[39m   })\u001b[33m;\u001b[39m\n \u001b[90m  9 |\u001b[39m\n \u001b[90m 10 |\u001b[39m   test(\u001b[32m'can be created'\u001b[39m\u001b[33m,\u001b[39m \u001b[36masync\u001b[39m () \u001b[33m=>\u001b[39m {})\u001b[33m;\u001b[39m"
+                      },
+                      "errors": [
+                        {
+                          "location": {
+                            "file": "/builds/shop/tests/api.spec.ts",
+                            "column": 11,
+                            "line": 7
+                          },
+                          "message": "TypeError: No database\n\n   5 | test.describe('Orders', () => {\n   6 |   test.beforeAll(() => {\n>  7 |     throw new TypeError('No database');\n     |           ^\n   8 |   });\n   9 |\n  10 |   test('can be created', async () => {});\n    at /builds/shop/tests/api.spec.ts:7:11"
+                        }
+                      ],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2027-01-01T19:13:34.384Z",
+                      "annotations": [],
+                      "attachments": [
+                        {
+                          "name": "error-context",
+                          "contentType": "text/markdown",
+                          "path": "/builds/shop/test-results/api-Orders-can-be-created-api-retry1/error-context.md"
+                        }
+                      ],
+                      "errorLocation": {
+                        "file": "/builds/shop/tests/api.spec.ts",
+                        "column": 11,
+                        "line": 7
+                      }
+                    }
+                  ],
+                  "status": "unexpected"
+                }
+              ],
+              "id": "1ea1b1599cbc08f16936-82a3737bb5aa54bd830c",
+              "file": "api.spec.ts",
+              "line": 10,
+              "column": 3
+            },
+            {
+              "title": "can be deleted",
+              "ok": true,
+              "tags": [],
+              "tests": [
+                {
+                  "timeout": 30000,
+                  "annotations": [],
+                  "expectedStatus": "passed",
+                  "projectId": "api",
+                  "projectName": "api",
+                  "results": [
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 0,
+                      "startTime": "2027-01-01T19:13:34.201Z",
+                      "annotations": [],
+                      "attachments": []
+                    },
+                    {
+                      "workerIndex": -1,
+                      "parallelIndex": -1,
+                      "status": "skipped",
+                      "duration": 0,
+                      "errors": [],
+                      "stdout": [],
+                      "stderr": [],
+                      "retry": 1,
+                      "startTime": "2027-01-01T19:13:34.396Z",
+                      "annotations": [],
+                      "attachments": []
+                    }
+                  ],
+                  "status": "skipped"
+                }
+              ],
+              "id": "1ea1b1599cbc08f16936-2eba671c3e58f27e4edc",
+              "file": "api.spec.ts",
+              "line": 12,
+              "column": 3
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "errors": [],
+  "stats": {
+    "startTime": "2027-01-01T19:13:32.076Z",
+    "duration": 2765.9089999999997,
+    "expected": 4,
+    "skipped": 4,
+    "unexpected": 3,
+    "flaky": 2
+  }
+}

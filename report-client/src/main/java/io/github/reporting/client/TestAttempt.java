@@ -149,24 +149,32 @@ public final class TestAttempt {
         return attachments;
     }
 
-    String toJson() {
-        return json(attempt, missingAttachments);
+    boolean hasOutput() {
+        return attempt.containsKey("stdout") || attempt.containsKey("stderr");
     }
 
-    /** What is sent when the server refuses the full result as too large: no files and no output. */
-    String toShortJson() {
-        Map<String, Object> shortAttempt = new LinkedHashMap<>(attempt);
+    String toJson() {
+        return toJson(attachments, true);
+    }
+
+    /** Names everything that is left out, because the report should say what is missing. */
+    String toJson(Collection<Attachment> sentFiles, boolean withOutput) {
+        Map<String, Object> sent = new LinkedHashMap<>(attempt);
         List<String> missing = new ArrayList<>(missingAttachments);
         for (Attachment file : attachments) {
-            missing.add(file.name() + " (too large)");
+            if (!sentFiles.contains(file)) {
+                missing.add(file.name() + " (too large)");
+            }
         }
-        if (shortAttempt.remove("stdout") != null) {
-            missing.add("standard output (too large)");
+        if (!withOutput) {
+            if (sent.remove("stdout") != null) {
+                missing.add("standard output (too large)");
+            }
+            if (sent.remove("stderr") != null) {
+                missing.add("standard error (too large)");
+            }
         }
-        if (shortAttempt.remove("stderr") != null) {
-            missing.add("standard error (too large)");
-        }
-        return json(shortAttempt, missing);
+        return json(sent, missing);
     }
 
     private String json(Map<String, Object> attemptFields, List<String> missing) {

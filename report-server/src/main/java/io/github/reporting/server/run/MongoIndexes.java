@@ -30,6 +30,8 @@ class MongoIndexes implements InitializingBean {
         var results = mongo.indexOps(TestResult.class);
         results.createIndex(index("runId", 1, "testKey", 1).unique());
         results.createIndex(index("runId", 1, "updatedAt", 1));
+
+        mongo.indexOps(RunContainer.class).createIndex(new CompoundIndexDefinition(new Document("runId", 1)));
     }
 
     private static CompoundIndexDefinition index(String first, int firstOrder, String second, int secondOrder) {

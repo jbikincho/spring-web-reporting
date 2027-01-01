@@ -1,6 +1,6 @@
 # Connect a test project
 
-Results appear in the web report while the tests run. Without the settings below, the listener does nothing, so it can stay in the project for everybody.
+Results appear in the web report while the tests run. Without the settings below, the listener does nothing, so it can stay in the project for everybody. If you cannot add a listener, [import the report files](#import-report-files-after-the-run) after the run.
 
 ## JUnit 5 and 6 (also with Selenium or Playwright for Java)
 
@@ -168,9 +168,41 @@ With Playwright, set `REPORT_EXTERNAL_KEY=build-1432` for every shard.
 
 Use a new key for every build. Results for a test that the run already has are ignored.
 
+## Import report files after the run
+
+For projects that cannot use a live listener. The server reads JUnit XML (Maven Surefire and Failsafe, Gradle and others), TestNG's `testng-results.xml`, and the output of Playwright's JSON reporter. It recognises the format by itself.
+
+Put the reports and screenshots into one ZIP file, because a request can have only 50 parts:
+
+```bash
+cd target && zip -qr /tmp/reports.zip surefire-reports screenshots && cd ..
+curl -H "X-Api-Key: $REPORT_API_KEY" \
+  -F "results=@/tmp/reports.zip" \
+  -F "title=Nightly tests" -F "meta=Branch=main" -F "timezone=Europe/Warsaw" \
+  http://localhost:8080/api/v1/suites/checkout-ui/imports
+```
+
+Gradle writes its reports to `build/test-results/test`. For Playwright, set `reporter: [['json', { outputFile: 'test-results.json' }]]` and add that file and the folder `test-results` to the ZIP file.
+
+| Field | Meaning |
+|---|---|
+| `results` | Report files or ZIP files. Repeat it for several files. |
+| `attachments` | Screenshots and other files, if they are not in the ZIP file |
+| `title`, `meta` | Title and details of the run. Repeat `meta` for several details. |
+| `timezone` | For reports whose times have no zone, which is usual for Maven |
+| `startedAt` | Start of the run, such as `2026-10-07T19:00:00Z`. Needed when the report has no times, as in new versions of Surefire. Otherwise the time of the import is used. |
+| `externalKey`, `finish` | With a key, an import can be sent again if the answer was lost, as long as the run is not finished. To import several parts into one run, send the same key with `finish=false`, then finish the run as shown above |
+
+**Screenshots** are found by `[[ATTACHMENT|path]]` in the output, a test property or a logged path named `screenshot`, or a file name such as `CheckoutTest_payWithExpiredCard.png`.
+
+The page "Classes and report files" of the run has the original files, and the output and properties of each class.
+
+- **Passwords:** Maven writes all system properties into its reports, also passwords given as `-Dpassword=...`. Everyone who can open the report can read them, so pass passwords as environment variables.
+- **Differences to live reporting:** the import knows only what the files contain. Gradle does not write why a test is skipped. It also names a parameterized test that could not start like a failed class, so that test is not counted.
+
 ## When something goes wrong
 
 - **The server cannot be reached:** the tests run normally. Results wait in memory and are sent when the server is back. At the end the listener waits 3 seconds more and then prints how many results were not sent.
 - **The test process crashes:** failures before the crash are saved. The run stays "In progress", and after 5 minutes the report says that there is no activity.
 - **A result could not be sent:** the run is not marked as finished, so it never looks complete by mistake.
-- **A result is too large** (over 50 MB for one file or 200 MB in total): it is sent without files and output. The Playwright reporter leaves out only the largest parts. The report names what is missing.
+- **A result is too large** (over 50 MB for one file or 200 MB in total): the largest files or the output are left out. The report names what is missing.

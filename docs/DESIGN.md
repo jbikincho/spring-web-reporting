@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: steps 1 to 6 of the development plan are implemented (1 January 2027).
+Status: steps 1 to 7 of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -122,18 +122,12 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
   "expectedTests": 20,
   "meta": [{ "name": "Branch", "value": "main" }],
   "totals": { "total": 9, "running": 0, "passed": 6, "failed": 2, "errors": 0, "skipped": 1, "flaky": 1, "configFailed": 0 },
-  "containers": [
-    { "name": "com.northwind.ui.CheckoutTest", "startedAt": "...", "durationMs": 48312,
-      "properties": [{ "name": "java.version", "value": "21.0.4" }],
-      "stdout": "LogRef", "stderr": "LogRef", "extra": [] }
-  ],
-  "rawReports": [{ "name": "TEST-com.northwind.ui.CheckoutTest.xml", "fileId": "ObjectId" }],
+  "rawReports": [{ "name": "TEST-com.northwind.ui.CheckoutTest.xml", "fileId": "ObjectId", "sha256": "9f2c..." }],
   "warnings": []
 }
 ```
 
-- `containers`, `rawReports` and `warnings` are added in step 7, together with the import that fills them.
-- `containers` holds class-level data: one entry per XML `<testsuite>`, TestNG `<test>` or Playwright file.
+- `rawReports` and `warnings` are filled only by the import.
 - `externalKey` is optional, normally the CI build number. Starting a run twice with the same key returns the same run. This lets parallel test processes report into one run.
 - `finished` is the flag for the whole run. It is `false` from the start and becomes `true` only when the run ends.
 - `expectedTests` is the planned number of tests, when the framework knows it. It is used to show progress.
@@ -193,6 +187,10 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
 - `failure.kind` is `ASSERTION` or `ERROR`.
 - **`LogRef`** is used for every long text: `{ text, sizeBytes, fileId }`. Up to 64 KB, the whole text is in `text`. Above that, `text` holds the first 64 KB and the complete text is in GridFS. Nothing received is cut, and the page links to the full log. From the 11th attempt of a test, the limit is 1 KB instead of 64 KB, so that up to 100 attempts fit in one document.
 
+### `run_containers`
+
+Class-level data of imported runs: one document per XML `<testsuite>`, TestNG `<test>` or Playwright report, with `runId`, `name`, `startedAt`, `durationMs`, `properties`, `stdout`, `stderr` and `extra`. It is a separate collection, because Maven writes about 60 properties for every class, and a run with many classes could exceed the 16 MB of a document.
+
 ### GridFS bucket `files`
 
 Screenshots, long logs and the original report files. Each file carries `runId` in its metadata, so deleting a run also deletes its files.
@@ -207,6 +205,7 @@ Screenshots, long logs and the original report files. Each file carries `runId` 
 | `runs` | `startedAt` | Deleting runs older than one year |
 | `test_results` | `runId, testKey` unique | Results of a run, safe repeated sending |
 | `test_results` | `runId, updatedAt` | Changes since the last page update |
+| `run_containers` | `runId` | Class-level data of a run |
 
 ## 5. Replicating the framework fields
 
@@ -331,7 +330,19 @@ curl -H "X-Api-Key: $REPORT_KEY" \
      http://localhost:8080/api/v1/suites/checkout-ui/imports
 ```
 
-The format is recognised from the file content. One import creates one finished run. CI jobs split into parts send the same `externalKey` with `finish=false`, then call finish once. A file that cannot be read is listed in the run's `warnings`, and the rest is imported. If no file can be read, the request gets `400` and no run is created.
+ZIP files are opened on the server, because a request can have only 50 parts. The format is recognised from the file content. One import creates one finished run. CI jobs split into parts send the same `externalKey` with `finish=false`, then call finish once. A file that cannot be read is listed in the run's `warnings`, and the rest is imported. If no file can be read, the request gets `400` and no run is created.
+
+Every file is read twice, and only one is in memory at a time. The first reading checks all files and finds out when the tests ran. The second one saves them.
+
+An import with an `externalKey` can be repeated while the run is not finished, for example when the answer was lost. Results are recognised by their key, report files by name and content, and class-level data by its file and position, so nothing is stored twice.
+
+What the real files showed:
+
+- Next to `testng-results.xml`, TestNG and Surefire write the same tests again as JUnit XML. These files are skipped when `testng-results.xml` is in the upload.
+- Surefire calls a failed `@BeforeAll` a test named `initializationError`, or named like the class. It is stored as a configuration method, as in live reporting.
+- Gradle writes every exception as `failure`, so the type of the exception decides between assertion and error.
+- `testng-results.xml` is not in order of execution, so attempts marked `retried` are assigned to the result with the same parameters.
+- Playwright calls every screenshot `test-failed-1.png`, so files are compared by their folders too.
 
 Screenshots are matched with the rules from report-js, in this order:
 
@@ -340,7 +351,7 @@ Screenshots are matched with the rules from report-js, in this order:
 3. A logged image path, such as `screenshot: target/screenshots/a.png`
 4. The file name, such as `CheckoutTest_payWithExpiredCard.png`, with an optional suffix
 
-A path in a report is only used to look up a file in the same upload by name. The server never opens it on its own disk. If the screenshot was not uploaded, its name goes to `missingAttachments` and the report says so.
+A path in a report is only used to look up a file in the same upload by name. The server never opens it on its own disk. If the screenshot was not uploaded, or several files fit equally well, its name goes to `missingAttachments` and the report says so.
 
 ## 8. REST API
 
@@ -361,6 +372,7 @@ All paths start with `/api/v1`.
 | `GET /suites/{suite}/runs/{index}/results?status=` | Test results of a run, without the text of logs and stack traces |
 | `GET /suites/{suite}/runs/{index}/results/{id}` | One test result with its logs |
 | `GET /suites/{suite}/runs/{index}/changes?since=` | Totals, `finished` flag and the results changed since a given time |
+| `GET /suites/{suite}/runs/{index}/containers` | Class-level data of an imported run |
 | `GET /files/{id}` | Screenshot, full log or original report |
 | `DELETE /suites/{suite}/runs/{index}` | Delete a run with its results and files |
 
@@ -403,6 +415,8 @@ report-js declares the MIT licence in `package.json` but has no licence file. We
 - **Reading** needs no login. Reports are open to everyone who can reach the server, so the server should stay on the internal network, because logs and screenshots can contain passwords or customer data.
 - **Sending and deleting** need an API key in `X-Api-Key`, so nobody can change or remove results by accident. This is one setting in the test project, not a user login, and can be switched off in the configuration. The server gets its keys from the environment, like the database password.
 - **XML parsing** has DTDs and external entities disabled, because uploaded XML could otherwise read server files.
+- **ZIP files** are limited to 20,000 files, 50 MB per file and 2 GB in total after unpacking.
+- **Report files** are limited to 1 million XML elements or 5 million JSON tokens, because a file with many tiny values needs far more memory than its size.
 - **Pages** send a Content Security Policy that allows only the server's own scripts, so text from a test can never run as code.
 - **Uploaded files**: only PNG, JPEG, GIF and WebP are shown in the page. Everything else, including SVG and HTML, is sent as a download, because it can contain scripts.
 - **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on (`REPORT_ACCEPT_VIDEOS`, `REPORT_ACCEPT_TRACES`). Otherwise the result names them as missing.

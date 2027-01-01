@@ -7,6 +7,7 @@ import io.github.reporting.server.SuiteName;
 import io.github.reporting.server.run.Outcome;
 import io.github.reporting.server.run.Run;
 import io.github.reporting.server.run.RunNotFoundException;
+import io.github.reporting.server.run.RunContainer;
 import io.github.reporting.server.run.RunQueries;
 import io.github.reporting.server.run.TestResult;
 import io.github.reporting.server.run.TestStatus;
@@ -59,6 +60,12 @@ class QueryController {
     List<TestResult> results(@PathVariable @SuiteName String suite, @PathVariable long index,
             @RequestParam(required = false) TestStatus status) {
         return queries.results(queries.run(suite, index), status);
+    }
+
+    /** Class-level data, which only imported runs have. */
+    @GetMapping("/{suite}/runs/{index}/containers")
+    List<RunContainer> containers(@PathVariable @SuiteName String suite, @PathVariable long index) {
+        return queries.containers(queries.run(suite, index));
     }
 
     @GetMapping("/{suite}/runs/{index}/results/{resultId}")

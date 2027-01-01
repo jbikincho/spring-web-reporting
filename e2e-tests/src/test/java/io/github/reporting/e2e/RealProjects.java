@@ -2,6 +2,7 @@ package io.github.reporting.e2e;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.URI;
@@ -17,6 +18,9 @@ import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.stream.Stream;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.AfterAll;
@@ -185,6 +189,32 @@ abstract class RealProjects {
                 .header("X-Api-Key", KEY).POST(HttpRequest.BodyPublishers.noBody()).build(),
                 HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).isEqualTo(200);
+    }
+
+    /** Imports the report files of a build into another suite, as a ZIP file, and returns the run. */
+    String imported(Path folder, String... names) throws Exception {
+        Path zip = work.resolve("reports.zip");
+        try (var out = new ZipOutputStream(Files.newOutputStream(zip)); var files = Files.walk(folder)) {
+            for (Path file : files.filter(Files::isRegularFile)
+                    .filter(f -> Stream.of(names).anyMatch(f.toString()::contains)).toList()) {
+                out.putNextEntry(new ZipEntry(folder.relativize(file).toString()));
+                Files.copy(file, out);
+            }
+        }
+        var body = new ByteArrayOutputStream();
+        body.write("--cut\r\nContent-Disposition: form-data; name=\"results\"; filename=\"reports.zip\"\r\n\r\n".getBytes());
+        Files.copy(zip, body);
+        body.write("\r\n--cut--\r\n".getBytes());
+        var response = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/suites/" + suite + "-import/imports"))
+                .header("X-Api-Key", KEY).header("Content-Type", "multipart/form-data; boundary=cut")
+                .POST(HttpRequest.BodyPublishers.ofByteArray(body.toByteArray())).build(),
+                HttpResponse.BodyHandlers.ofString());
+        assertThat(response.statusCode()).as(response.body()).isEqualTo(201);
+        return response.body();
+    }
+
+    static Map<String, Integer> totals(String run) {
+        return JsonPath.read(run, "$.totals");
     }
 
     String result(String results, String method) throws Exception {
