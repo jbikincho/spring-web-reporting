@@ -157,6 +157,60 @@ class RunApiIT {
     }
 
     @Test
+    void filesOfAReplacedRunningAttemptAreDeleted() throws Exception {
+        int run = startRun();
+        var running = result("A#a", 1, "RUNNING");
+        attempt(running).put("stdout", "a".repeat(100_000));
+        send(run, running, new MockMultipartFile("files", "before.png", "image/png", PNG));
+        assertThat(fileNames(run)).containsExactlyInAnyOrder("stdout.txt", "before.png");
+
+        // A repeated "running" changes nothing and leaves nothing behind.
+        send(run, running, new MockMultipartFile("files", "before.png", "image/png", PNG));
+        assertThat(fileNames(run)).containsExactlyInAnyOrder("stdout.txt", "before.png");
+
+        send(run, result("A#a", 1, "PASSED"), new MockMultipartFile("files", "after.png", "image/png", PNG));
+
+        assertThat(fileNames(run)).containsExactly("after.png");
+        assertThat(JsonPath.<List<String>>read(read(run(run) + "/results"), "$[0].attempts[*].attachments[*].name"))
+                .containsExactly("after.png");
+    }
+
+    @Test
+    void manyAttemptsWithLongLogsFitInOneResult() throws Exception {
+        int run = startRun();
+        String log = "x".repeat(65_000);
+
+        for (int number = 1; number <= 100; number++) {
+            var body = result("A#a", number, "FAILED");
+            attempt(body).put("failure", Map.of("kind", "ERROR", "message", log, "stackTrace", log));
+            attempt(body).put("skip", Map.of("details", log));
+            attempt(body).put("stdout", log);
+            attempt(body).put("stderr", log);
+            assertThat(send(run, body).getStatus()).as("attempt " + number).isEqualTo(200);
+        }
+
+        String id = JsonPath.read(read(run(run) + "/results"), "$[0].id");
+        String saved = read(run(run) + "/results/" + id);
+        assertThat(JsonPath.<List<?>>read(saved, "$.attempts")).hasSize(100);
+        // The first attempts keep their text in the document, and the last one is still complete in its file.
+        assertThat(JsonPath.<String>read(saved, "$.attempts[0].stdout.text")).isEqualTo(log);
+        String fileId = JsonPath.read(saved, "$.attempts[99].stdout.fileId");
+        assertThat(mvc.perform(get("/api/v1/files/" + fileId)).andReturn().getResponse().getContentAsString())
+                .isEqualTo(log);
+    }
+
+    @Test
+    void resultThatIsTooLargeForMongoIsRefusedClearly() throws Exception {
+        int run = startRun();
+        var body = result("A#a", 1, "PASSED");
+        body.put("parameters", List.of("x".repeat(17 * 1024 * 1024)));
+        attempt(body).put("stdout", "a".repeat(100_000));
+
+        assertThat(send(run, body).getStatus()).isEqualTo(413);
+        assertThat(fileNames(run)).isEmpty();
+    }
+
+    @Test
     void longLogIsReturnedComplete() throws Exception {
         int run = startRun();
         String log = "żółw 0123456789\n".repeat(20 * 1024 * 1024 / 19 + 1);
@@ -404,6 +458,11 @@ class RunApiIT {
 
     private static int index(MockHttpServletResponse response) throws Exception {
         return JsonPath.read(response.getContentAsString(), "$.runIndex");
+    }
+
+    private List<String> fileNames(int run) {
+        return mongo.getCollection("files.files").find(new Document("metadata.runId", runId(run)))
+                .map(file -> file.getString("filename")).into(new ArrayList<>());
     }
 
     private Object runId(int index) {

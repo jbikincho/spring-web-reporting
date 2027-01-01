@@ -191,7 +191,7 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
 
 - Test `status` is `RUNNING`, `PASSED`, `FAILED` or `SKIPPED`, taken from the last attempt. `flaky` means it passed after at least one failed attempt.
 - `failure.kind` is `ASSERTION` or `ERROR`.
-- **`LogRef`** is used for every long text: `{ text, sizeBytes, fileId }`. Up to 64 KB, the whole text is in `text`. Above that, `text` holds the first 64 KB and the complete text is in GridFS. Nothing received is cut, and the page links to the full log.
+- **`LogRef`** is used for every long text: `{ text, sizeBytes, fileId }`. Up to 64 KB, the whole text is in `text`. Above that, `text` holds the first 64 KB and the complete text is in GridFS. Nothing received is cut, and the page links to the full log. From the 11th attempt of a test, the limit is 1 KB instead of 64 KB, so that up to 100 attempts fit in one document.
 
 ### GridFS bucket `files`
 
@@ -293,7 +293,7 @@ sequenceDiagram
 Rules for all clients:
 
 - Reporting problems never fail the tests. Started, passed and skipped tests go through a background queue with retries. If the server does not answer, failures go to the same queue, and the listener stops waiting until the server is back. A result that still cannot be sent is a warning in the log.
-- Sending the same attempt twice has no effect, because it is identified by run, `testKey` and attempt number. Only the status `RUNNING` can be replaced, by a final one.
+- Sending the same attempt twice has no effect, because it is identified by run, `testKey` and attempt number. Only the status `RUNNING` can be replaced, by a final one. Files sent with `RUNNING` are deleted then.
 - Every request carries the full description of the test, because the last one is kept.
 - Settings come from system properties or environment variables: server address, API key, suite name, `externalKey` and extra details.
 

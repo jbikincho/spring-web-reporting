@@ -21,6 +21,9 @@ public class FileStore {
     /** Longest text kept inside a result document, in bytes. MongoDB documents are limited to 16 MB. */
     public static final int INLINE_LIMIT = 64 * 1024;
 
+    /** The same for late attempts of a test that is retried very often, so that all attempts fit in one document. */
+    public static final int SMALL_INLINE_LIMIT = 1024;
+
     private final GridFsTemplate gridFs;
 
     FileStore(GridFsTemplate gridFs) {
@@ -31,16 +34,16 @@ public class FileStore {
         return gridFs.store(content, name, contentType, new Document("runId", runId)).toHexString();
     }
 
-    public LogRef saveLog(ObjectId runId, String name, String text) {
+    public LogRef saveLog(ObjectId runId, String name, String text, int inlineLimit) {
         if (text == null || text.isEmpty()) {
             return null;
         }
         byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
-        if (bytes.length <= INLINE_LIMIT) {
+        if (bytes.length <= inlineLimit) {
             return new LogRef(text, bytes.length, null);
         }
         String fileId = save(runId, name, "text/plain", new ByteArrayInputStream(bytes));
-        return new LogRef(beginning(bytes), bytes.length, fileId);
+        return new LogRef(beginning(bytes, inlineLimit), bytes.length, fileId);
     }
 
     public Optional<GridFsResource> find(String fileId) {
@@ -58,8 +61,8 @@ public class FileStore {
     }
 
     /** Cuts before the limit without splitting a character that takes several bytes. */
-    static String beginning(byte[] utf8) {
-        int end = INLINE_LIMIT;
+    static String beginning(byte[] utf8, int limit) {
+        int end = limit;
         while (end > 0 && (utf8[end] & 0xC0) == 0x80) {
             end--;
         }
