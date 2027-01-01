@@ -7,9 +7,32 @@ spring:
     host: localhost
     port: 27017
     database: reports
+  data:
+    mongodb:
+      gridfs:
+        bucket: files
   threads:
     virtual:
       enabled: true
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 200MB
+  jackson:
+    factory:
+      constraints:
+        read:
+          # A log is one JSON string. The default of 20 million characters is too small for long logs.
+          max-string-length: 50000000
+  mvc:
+    problemdetails:
+      enabled: true
+
+# Keys that allow sending results, normally set with REPORT_API_KEYS (separate several with commas).
+# With REPORT_API_KEY_REQUIRED=false anyone who can reach the server can send results.
+report:
+  api-key-required: ${REPORT_API_KEY_REQUIRED:true}
+  api-keys: ${REPORT_API_KEYS:}
 
 management:
   endpoints:

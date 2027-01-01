@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: step 1 of the development plan is implemented (1 January 2027).
+Status: steps 1 and 2 of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -120,7 +120,7 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
   "hostname": "ci-runner-07",
   "expectedTests": 20,
   "meta": [{ "name": "Branch", "value": "main" }],
-  "totals": { "total": 9, "passed": 6, "failed": 2, "errors": 0, "skipped": 1, "flaky": 1 },
+  "totals": { "total": 9, "running": 0, "passed": 6, "failed": 2, "errors": 0, "skipped": 1, "flaky": 1, "configFailed": 0 },
   "containers": [
     { "name": "com.northwind.ui.CheckoutTest", "startedAt": "...", "durationMs": 48312,
       "properties": [{ "name": "java.version", "value": "21.0.4" }],
@@ -131,10 +131,12 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
 }
 ```
 
+- `containers`, `rawReports` and `warnings` are added in step 7, together with the import that fills them.
 - `containers` holds class-level data: one entry per XML `<testsuite>`, TestNG `<test>` or Playwright file.
 - `externalKey` is optional, normally the CI build number. Starting a run twice with the same key returns the same run. This lets parallel test processes report into one run.
 - `finished` is the flag for the whole run. It is `false` from the start and becomes `true` only when the run ends.
 - `expectedTests` is the planned number of tests, when the framework knows it. It is used to show progress.
+- `configFailed` counts failed configuration methods, which are not part of `total`.
 - `errors` is the part of `failed` caused by an unexpected exception instead of an assertion.
 - Properties are stored as name/value lists because names such as `java.version` contain dots, which are awkward to query as MongoDB field names.
 
@@ -171,7 +173,7 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
       "failure": {
         "kind": "ASSERTION",
         "type": "org.opentest4j.AssertionFailedError",
-        "message": "Expected order status <CONFIRMED> but was <PAYMENT_DECLINED>",
+        "message": "LogRef",
         "stackTrace": "LogRef"
       },
       "skip": null,
@@ -254,11 +256,11 @@ The framework's original value is always kept in `sourceStatus`. TestNG configur
 
 The flag is set by the finish call, which the listener sends after the last test. It never changes back to `false`.
 
-`outcome` is separate and set when the run finishes: `FAILED` if any test or configuration method failed, `EMPTY` if there are no tests, otherwise `PASSED`. While the run is in progress, the report shows the failures so far but no final result.
+`outcome` is separate and set when the run finishes: `FAILED` if any test or configuration method failed or a test never reported its end, `EMPTY` if there are no tests, otherwise `PASSED`. While the run is in progress, the report shows the failures so far but no final result.
 
 **If the test process crashes**, nobody sends the finish call, so the run correctly stays "In progress". To make this visible, clients send a heartbeat every minute. After 5 minutes without one, the page adds a note such as "No activity since 14:05". The run can still be finished with the finish call, for example from a CI step that always runs.
 
-Totals are calculated from `test_results` while the run is in progress, and saved on the run when it finishes.
+Totals are calculated from `test_results` while the run is in progress, and saved on the run when it finishes. A result that was being saved at that moment is still added to the totals.
 
 ## 7. Getting results in
 
@@ -290,7 +292,8 @@ sequenceDiagram
 Rules for all clients:
 
 - Reporting problems never fail the tests. Started, passed and skipped tests go through a background queue with retries. If the server does not answer, failures go to the same queue, and the listener stops waiting until the server is back. A result that still cannot be sent is a warning in the log.
-- Sending the same attempt twice has no effect, because it is identified by run, `testKey` and attempt number.
+- Sending the same attempt twice has no effect, because it is identified by run, `testKey` and attempt number. Only the status `RUNNING` can be replaced, by a final one.
+- Every request carries the full description of the test, because the last one is kept.
 - Settings come from system properties or environment variables: server address, API key, suite name, `externalKey` and extra details.
 
 | Framework | How it connects | Points to watch |
@@ -338,8 +341,10 @@ All paths start with `/api/v1`.
 | `POST /suites/{suite}/imports` | Import report files |
 | `GET /suites` | Suites with their latest run |
 | `GET /suites/{suite}/runs?from=&to=&finished=&outcome=&page=` | Runs in a time frame, newest first |
-| `GET /suites/{suite}/runs/{index}` | One run. `latest` is accepted as the index. |
-| `GET /suites/{suite}/runs/{index}/results?status=` | Test results of a run |
+| `GET /suites/{suite}/runs/{index}` | One run |
+| `GET /suites/{suite}/runs/latest` | The run with the highest index |
+| `GET /suites/{suite}/runs/{index}/results?status=` | Test results of a run, without the text of logs and stack traces |
+| `GET /suites/{suite}/runs/{index}/results/{id}` | One test result with its logs |
 | `GET /suites/{suite}/runs/{index}/changes?since=` | Totals, `finished` flag and the results changed since a given time |
 | `GET /files/{id}` | Screenshot, full log or original report |
 | `DELETE /suites/{suite}/runs/{index}` | Delete a run with its results and files |
@@ -378,10 +383,10 @@ report-js declares the MIT licence in `package.json` but has no licence file. We
 ## 10. Security and operation
 
 - **Reading** needs no login. Reports are open to everyone who can reach the server, so the server should stay on the internal network, because logs and screenshots can contain passwords or customer data.
-- **Sending and deleting** need an API key in `X-Api-Key`, so nobody can change or remove results by accident. This is one setting in the test project, not a user login, and can be switched off in the configuration.
+- **Sending and deleting** need an API key in `X-Api-Key`, so nobody can change or remove results by accident. This is one setting in the test project, not a user login, and can be switched off in the configuration. The server gets its keys from the environment, like the database password.
 - **XML parsing** has DTDs and external entities disabled, because uploaded XML could otherwise read server files.
 - **Uploaded files**: only PNG, JPEG, GIF and WebP are shown in the page. Everything else, including SVG and HTML, is sent as a download, because it can contain scripts.
-- **Size limits**: 200 MB per request and 50 MB per file, configurable. Playwright videos and traces are accepted only if switched on.
+- **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on.
 - **Retention**: a daily job deletes runs that started more than 365 days ago, with their results, logs and screenshots. The run itself is deleted last, so an interrupted job continues the next day. The period is configurable. Run numbering continues and is not reset. The same job removes files left behind by failed uploads.
 - **MongoDB** runs with a login, a named Docker volume and a scheduled `mongodump`. The design needs no multi-document transactions, so a single server is enough.
 - **Monitoring** uses Spring Boot Actuator health, including the database connection.
@@ -448,6 +453,7 @@ Each step ends with something that works and can be checked. Real-time monitorin
 ### Step 6: Playwright reporter for TypeScript (first release)
 
 - npm package with the reporter, including screenshots, retries, projects and shards
+- Server setting that accepts or refuses videos and traces
 - Short user guide for connecting each framework
 
 **Done when** a Playwright sample project with two browsers and one retried test reports live with correct counts, and someone new to the project can connect a test project using only the guide.
@@ -455,6 +461,7 @@ Each step ends with something that works and can be checked. Real-time monitorin
 ### Step 7: Import of report files
 
 - Parsers for JUnit XML, `testng-results.xml` and Playwright JSON
+- Class-level data, the original report files and import warnings stored with the run
 - Screenshot matching, and the import endpoint
 
 **Done when** every field in the section 5 table has a test using a real file, and the same test run gives the same counts through import and through the live listener.
