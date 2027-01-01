@@ -91,6 +91,55 @@ Maven Surefire 3.6 and newer cannot run `testng.xml` files. If you use one, stay
 
 A project with both JUnit and TestNG can have both listeners. Each framework then gets its own run.
 
+## Playwright Test (TypeScript or JavaScript)
+
+It needs Node.js 20 and Playwright 1.42 or newer.
+
+### 1. Add the reporter
+
+The package is not in a public repository yet. Build it once, or publish it to your company repository:
+
+```bash
+cd report-playwright
+npm ci
+npm pack        # creates report-playwright-0.1.0.tgz
+```
+
+Install that file in your test project:
+
+```bash
+npm install --save-dev /path/to/report-playwright-0.1.0.tgz
+```
+
+Name the reporter in `playwright.config.ts`, next to the ones you already use, and switch on screenshots:
+
+```ts
+export default defineConfig({
+  reporter: [['list'], ['report-playwright']],
+  use: { screenshot: 'only-on-failure' },
+});
+```
+
+### 2. Run the tests
+
+```bash
+export REPORT_URL=http://localhost:8080
+export REPORT_SUITE=checkout-ui
+export REPORT_API_KEY=<key of the server>
+npx playwright test
+```
+
+Do not add `--reporter` to the command, because it replaces the reporters of the configuration file.
+
+The settings are the environment variables in the table below. They can also be written in the configuration file, and the variables win: `['report-playwright', { url: 'http://localhost:8080', suite: 'checkout-ui' }]`. The names are `url`, `suite`, `apiKey`, `title`, `meta`, `externalKey` and `finish`.
+
+- **Projects** (browsers): the same test in two projects counts as two tests.
+- **Retries** are shown as attempts of one test. A test that passes on a retry is passed and flaky.
+- **Known bugs:** a test marked with `test.fail()` is passed when it fails, as in Playwright's own report.
+- **Shards:** use one shared key for all of them, see [One run from several processes](#one-run-from-several-processes).
+- **Videos and traces** are not stored, unless the server is started with `REPORT_ACCEPT_VIDEOS=true` and `REPORT_ACCEPT_TRACES=true`. The report names the files that were left out.
+- **Stopped runs:** after Ctrl+C the run stays "In progress", because it is not complete.
+
 ## Settings
 
 | System property | Environment variable | Meaning |
@@ -105,7 +154,7 @@ A project with both JUnit and TestNG can have both listeners. Each framework the
 
 ## One run from several processes
 
-Use `externalKey` when Maven runs tests in several processes (`forkCount` above 1, or `reuseForks=false`), has several modules, or when CI splits the tests. Otherwise each process creates its own run.
+Use `externalKey` when Maven runs tests in several processes (`forkCount` above 1, or `reuseForks=false`), has several modules, or when CI splits the tests, for example with Playwright's `--shard`. Otherwise each process creates its own run.
 
 No process knows whether it is the last one, so CI finishes the run at the end, also when tests failed:
 
@@ -114,6 +163,8 @@ mvn verify -Dreport.externalKey=build-1432
 curl -X POST -H "X-Api-Key: $REPORT_API_KEY" \
   "http://localhost:8080/api/v1/suites/checkout-ui/runs/finish?externalKey=build-1432"
 ```
+
+With Playwright, set `REPORT_EXTERNAL_KEY=build-1432` for every shard.
 
 Use a new key for every build. Results for a test that the run already has are ignored.
 

@@ -218,14 +218,4 @@ class ProjectsWithTestNGIT extends RealProjects {
     private static List<String> names(String results, String method) {
         return JsonPath.read(results, "$[?(@.methodName == '" + method + "')].displayName");
     }
-
-    private String details(String results, String displayName) throws Exception {
-        List<String> ids = JsonPath.read(results, "$[?(@.displayName == '" + displayName + "')].id");
-        assertThat(ids).as(displayName).hasSize(1);
-        return read("/runs/1/results/" + ids.getFirst());
-    }
-
-    private static List<String> attempts(String result) {
-        return JsonPath.read(result, "$.attempts[*].status");
-    }
 }

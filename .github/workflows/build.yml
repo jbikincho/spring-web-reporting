@@ -18,6 +18,15 @@ jobs:
           distribution: temurin
           java-version: 25
           cache: maven
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Test the Playwright reporter
+        working-directory: report-playwright
+        run: npm ci && npm test
+      - name: Install the system libraries of WebKit
+        working-directory: report-playwright
+        run: npx playwright install-deps webkit
       - name: Build and run all tests
         run: ./mvnw -B verify
       - name: Build the Docker image

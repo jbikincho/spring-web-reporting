@@ -27,14 +27,14 @@ import org.testcontainers.mongodb.MongoDBContainer;
 /** Runs real Maven projects that report to the packaged server. */
 abstract class RealProjects {
 
-    private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
+    static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
     private static final String JAVA = ProcessHandle.current().info().command().orElseThrow();
-    private static final String KEY = "e2e-key";
+    static final String KEY = "e2e-key";
 
     private static final MongoDBContainer MONGO = new MongoDBContainer("mongo:8.0.40");
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static Process server;
-    private static String url;
+    static String url;
 
     @TempDir
     Path work;
@@ -197,11 +197,24 @@ abstract class RealProjects {
             List<String> files = JsonPath.read(result, "$.attempts[0].attachments[*].fileId");
             screenshots.put(shortName.apply(JsonPath.read(result, "$.displayName")), files.size());
             for (String file : files) {
-                byte[] image = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + file)).build(),
-                        HttpResponse.BodyHandlers.ofByteArray()).body();
-                assertThat(image).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
+                assertThat(image(file)).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
             }
         }
         return screenshots;
+    }
+
+    String details(String results, String displayName) throws Exception {
+        List<String> ids = JsonPath.read(results, "$[?(@.displayName == '" + displayName + "')].id");
+        assertThat(ids).as(displayName).hasSize(1);
+        return read("/runs/1/results/" + ids.getFirst());
+    }
+
+    static List<String> attempts(String result) {
+        return JsonPath.read(result, "$.attempts[*].status");
+    }
+
+    static byte[] image(String fileId) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + fileId)).build(),
+                HttpResponse.BodyHandlers.ofByteArray()).body();
     }
 }
