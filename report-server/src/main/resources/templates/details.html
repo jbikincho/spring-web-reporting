@@ -1,0 +1,49 @@
+<div class="detail" xmlns:th="http://www.thymeleaf.org">
+  <section class="attempt" th:each="a : ${detail.attempts}">
+    <h3 th:if="${a.heading != null}" th:text="${a.heading}"></h3>
+    <div class="failure" th:if="${a.failure != null}">
+      <p class="failure-kind" th:text="${a.failure.kind}"></p>
+      <th:block th:if="${a.failure.message != null}">
+        <p class="failure-msg" th:text="${a.failure.message.text}"></p>
+        <p th:replace="~{:: full(${a.failure.message})}"></p>
+      </th:block>
+      <p class="failure-type" th:if="${a.failure.type != null}"><code th:text="${a.failure.type}"></code></p>
+    </div>
+    <div class="shots" th:unless="${a.screenshots.isEmpty()}">
+      <button type="button" class="shot" th:each="s : ${a.screenshots}" th:data-caption="${s.caption}">
+        <img th:src="@{/api/v1/files/{id}(id=${s.fileId})}" th:alt="|Screenshot ${s.name}|">
+        <span class="shot-name" th:text="${s.name}"></span>
+      </button>
+    </div>
+    <p class="note" th:if="${a.noScreenshot and a.missing.isEmpty()}">No screenshot was captured for this failure.</p>
+    <p class="note" th:unless="${a.missing.isEmpty()}">Mentioned by the test but not received: <code th:text="${#strings.listJoin(a.missing, ', ')}"></code></p>
+    <p class="note" th:each="f : ${a.files}"><a th:href="@{/api/v1/files/{id}(id=${f.fileId})}" th:text="${f.name}"></a> <span class="muted" th:text="${f.size}"></span></p>
+    <details class="log trace" open th:if="${a.failure != null and a.failure.stackTrace != null}">
+      <summary>Stack trace <span class="muted" th:text="${a.failure.stackTrace.lines()}"></span></summary>
+      <pre th:classappend="${a.failure.lines.size() > 14} ? 'clamped'"><span th:each="l : ${a.failure.lines}" th:class="${l.style}" th:text="${l.text}"></span></pre>
+      <button type="button" class="link unclamp" th:if="${a.failure.lines.size() > 14}">Show the full trace</button>
+      <p th:replace="~{:: full(${a.failure.stackTrace})}"></p>
+    </details>
+    <th:block th:replace="~{:: log('Skip details', ${a.skipDetails})}"></th:block>
+    <th:block th:replace="~{:: log('Standard output', ${a.stdout})}"></th:block>
+    <th:block th:replace="~{:: log('Standard error', ${a.stderr})}"></th:block>
+  </section>
+
+  <details class="log" th:unless="${detail.facts.isEmpty()}">
+    <summary>Test details</summary>
+    <dl class="facts"><div th:each="f : ${detail.facts}"><dt th:text="${f.name}"></dt><dd th:text="${f.value}"></dd></div></dl>
+  </details>
+
+  <th:block th:if="false">
+    <th:block th:fragment="log(label, log)">
+      <details class="log" th:if="${log != null}">
+        <summary><th:block th:text="${label}"></th:block> <span class="muted" th:text="${log.lines()}"></span></summary>
+        <pre th:text="${log.text}"></pre>
+        <p th:replace="~{:: full(${log})}"></p>
+      </details>
+    </th:block>
+    <th:block th:fragment="full(log)">
+      <p class="full" th:if="${log.fileId != null}">This is only the beginning. <a target="_blank" th:href="@{/api/v1/files/{id}(id=${log.fileId})}" th:text="|Open the full text (${log.size})|"></a></p>
+    </th:block>
+  </th:block>
+</div>

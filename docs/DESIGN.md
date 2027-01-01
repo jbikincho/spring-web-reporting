@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: steps 1 and 2 of the development plan are implemented (1 January 2027).
+Status: steps 1 to 3 of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -86,6 +86,7 @@ spring-web-reporting/
   report-junit/        JUnit Platform listener
   report-testng/       TestNG listener
   report-playwright/   npm package with a Playwright Test reporter
+  simulator/           plays an example run through the API
   docker-compose.yml   application and MongoDB
 ```
 
@@ -260,7 +261,7 @@ The flag is set by the finish call, which the listener sends after the last test
 
 **If the test process crashes**, nobody sends the finish call, so the run correctly stays "In progress". To make this visible, clients send a heartbeat every minute. After 5 minutes without one, the page adds a note such as "No activity since 14:05". The run can still be finished with the finish call, for example from a CI step that always runs.
 
-Totals are calculated from `test_results` while the run is in progress, and saved on the run when it finishes. A result that was being saved at that moment is still added to the totals.
+Totals are calculated from `test_results` while the run is in progress, and saved on the run when it finishes. A result that was being saved at that moment is still added to the totals. Requests that do this at once are ordered by a counter on the run (`totalsVersion`), so each one counts only once and the last one saves the totals.
 
 ## 7. Getting results in
 
@@ -364,7 +365,7 @@ The report page keeps the report-js layout:
 - Heading with the result, counts, pass rate and duration, then start time, host and extra details
 - A strip with one cell per test, which jumps to the test when clicked
 - Filters by status, and search in names and messages
-- Tests grouped by class, with failed tests opened
+- Tests grouped by class, with the first 20 failed tests opened
 - For a failed test: message, screenshots that enlarge on click, stack trace with the project's own lines highlighted, and output
 - Dark mode, phone layout and print
 
@@ -374,9 +375,12 @@ What changes compared with report-js:
 - While a run is in progress, the page updates every 2 seconds without reloading. New results appear, totals and the strip change, and open tests and filters stay as the user left them. Updates stop when the run is finished.
 - Progress is shown as "9 of 20 tests" when the planned number is known.
 - Links lead to the previous and next run of the suite.
-- The first 20 failed tests are included in the page. Other details load when opened, and screenshots load from `/files/{id}`, so a run with thousands of tests still opens quickly.
+- Details of an opened test load when it comes into view, and screenshots load from `/files/{id}`, so a run with thousands of tests still opens quickly.
+- Classes that appear during the run are added at the end, so nothing moves while somebody is reading. After a reload, classes with failures come first.
+- Dates are shown in the reader's time zone.
+- Nothing is loaded from other servers, so the pages also work without internet access. report-js loads its fonts from Google. Here the fonts of the computer are used.
 
-Each update asks for results changed since the previous one, with a 10-second overlap. The overlap covers results that were being saved at that moment, and receiving a row twice only replaces it. The suite list and run list also update while they show a run in progress.
+Each update asks for results changed since the previous one, with a 10-second overlap. The overlap covers results that were being saved at that moment, and receiving a row twice only replaces it. The suite list and run list update every 5 seconds. Updates pause while the browser tab is hidden.
 
 report-js declares the MIT licence in `package.json` but has no licence file. We keep a credit to it in the copied files.
 
@@ -385,6 +389,7 @@ report-js declares the MIT licence in `package.json` but has no licence file. We
 - **Reading** needs no login. Reports are open to everyone who can reach the server, so the server should stay on the internal network, because logs and screenshots can contain passwords or customer data.
 - **Sending and deleting** need an API key in `X-Api-Key`, so nobody can change or remove results by accident. This is one setting in the test project, not a user login, and can be switched off in the configuration. The server gets its keys from the environment, like the database password.
 - **XML parsing** has DTDs and external entities disabled, because uploaded XML could otherwise read server files.
+- **Pages** send a Content Security Policy that allows only the server's own scripts, so text from a test can never run as code.
 - **Uploaded files**: only PNG, JPEG, GIF and WebP are shown in the page. Everything else, including SVG and HTML, is sent as a download, because it can contain scripts.
 - **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on.
 - **Retention**: a daily job deletes runs that started more than 365 days ago, with their results, logs and screenshots. The run itself is deleted last, so an interrupted job continues the next day. The period is configurable. Run numbering continues and is not reset. The same job removes files left behind by failed uploads.

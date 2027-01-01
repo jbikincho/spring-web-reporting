@@ -43,6 +43,10 @@ public class RunQueries {
     public record RunPage(List<Run> items, int page, int size, long totalItems) {
     }
 
+    /** Run indexes before and after a run, or null. */
+    public record Neighbours(Long previous, Long next) {
+    }
+
     /** @param serverTime to be sent as "since" in the next request */
     public record Changes(Instant serverTime, Run run, List<TestResult> results) {
     }
@@ -95,6 +99,26 @@ public class RunQueries {
         var run = mongo.findOne(query(where("suiteName").is(suiteName))
                 .with(Sort.by(Sort.Direction.DESC, "runIndex")), Run.class);
         return Optional.ofNullable(run).map(r -> withTotals(List.of(r)).getFirst());
+    }
+
+    /** The runs with the highest indexes, newest first. */
+    public List<Run> recentRuns(String suiteName, int count) {
+        return withTotals(mongo.find(query(where("suiteName").is(suiteName))
+                .with(Sort.by(Sort.Direction.DESC, "runIndex")).limit(count), Run.class));
+    }
+
+    /** Indexes are not always consecutive, so the neighbours are searched for. */
+    public Neighbours neighbours(Run run) {
+        return new Neighbours(
+                neighbour(where("suiteName").is(run.suiteName()).and("runIndex").lt(run.runIndex()),
+                        Sort.Direction.DESC),
+                neighbour(where("suiteName").is(run.suiteName()).and("runIndex").gt(run.runIndex()),
+                        Sort.Direction.ASC));
+    }
+
+    private Long neighbour(Criteria criteria, Sort.Direction direction) {
+        var run = mongo.findOne(query(criteria).with(Sort.by(direction, "runIndex")), Run.class);
+        return run == null ? null : run.runIndex();
     }
 
     /** Results in execution order, without the text of logs and stack traces. */

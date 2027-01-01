@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(|${suite} - test runs|)}"></head>
+<body data-page="list">
+<header class="top">
+  <div class="wrap page-head">
+    <nav class="crumbs" aria-label="Breadcrumb"><a th:href="@{/}">All suites</a></nav>
+    <h1 th:text="${suite}"></h1>
+    <form class="run-filter" method="get" th:action="@{/suites/{s}(s=${suite})}">
+      <label>From <input type="date" name="from" th:value="${from}"></label>
+      <label>To <input type="date" name="to" th:value="${to}"></label>
+      <label>Status
+        <select name="show">
+          <option value="">All</option>
+          <option th:each="c : ${choices}" th:value="${c.name()}" th:text="${c.label}" th:selected="${c == show}"></option>
+        </select>
+      </label>
+      <input type="hidden" name="tz" th:value="${tz}">
+      <button type="submit" class="button">Show runs</button>
+      <a th:href="@{/suites/{s}(s=${suite})}" th:if="${from != null or to != null or show != null}">Clear</a>
+    </form>
+  </div>
+</header>
+<main id="live" class="wrap">
+  <p class="empty" th:if="${runs.isEmpty()}">No runs match this filter.</p>
+  <div class="table-box" th:unless="${runs.isEmpty()}">
+    <table class="list">
+      <thead>
+        <tr><th scope="col">Run</th><th scope="col">Status</th><th scope="col">Result</th><th scope="col">Started</th>
+          <th scope="col">Duration</th><th scope="col" class="num">Failed</th><th scope="col" class="num">Skipped</th>
+          <th scope="col" class="num">Passed</th><th scope="col" class="num">Total</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="run : ${runs}">
+          <th scope="row">
+            <a th:href="@{/suites/{s}/runs/{i}(s=${suite},i=${run.index})}" th:text="|#${run.index}|"></a>
+            <span class="run-title" th:if="${run.title != suite}" th:text="${run.title}"></span>
+          </th>
+          <td><span th:replace="~{report :: status(${run})}"></span></td>
+          <td th:classappend="|v-${run.style}|" th:text="${run.verdict}"></td>
+          <td><time th:datetime="${run.startedAt}" th:text="${run.startedAt}"></time></td>
+          <td th:text="${run.duration}"></td>
+          <td class="num" th:classappend="${run.totals.failed > 0} ? 'v-failed'" th:text="${run.totals.failed}"></td>
+          <td class="num" th:text="${run.totals.skipped}"></td>
+          <td class="num" th:text="${run.totals.passed}"></td>
+          <td class="num" th:text="${run.totals.total}"></td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <nav class="pages" aria-label="Pages" th:if="${page > 0 or hasNext}">
+    <a th:if="${page > 0}" th:href="@{/suites/{s}(s=${suite},from=${from},to=${to},tz=${tz},show=${show},page=${page - 1})}">Newer runs</a>
+    <span class="muted" th:text="|${total} runs|"></span>
+    <a th:if="${hasNext}" th:href="@{/suites/{s}(s=${suite},from=${from},to=${to},tz=${tz},show=${show},page=${page + 1})}">Older runs</a>
+  </nav>
+</main>
+</body>
+</html>

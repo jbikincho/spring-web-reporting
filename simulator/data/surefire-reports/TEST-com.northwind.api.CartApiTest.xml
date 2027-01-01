@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.northwind.api.CartApiTest" tests="5" skipped="1" failures="0" errors="0" timestamp="2026-10-07T21:02:41" hostname="ci-runner-07" time="2.31">
+  <properties/>
+  <testcase name="addItemToCart()" classname="com.northwind.api.CartApiTest" time="0.412"/>
+  <testcase name="removeItemFromCart()" classname="com.northwind.api.CartApiTest" time="0.288"/>
+  <testcase name="updateQuantity(int) [1] 1" classname="com.northwind.api.CartApiTest" time="0.201"/>
+  <testcase name="updateQuantity(int) [2] 99" classname="com.northwind.api.CartApiTest" time="0.193"/>
+  <testcase name="mergeGuestCartOnLogin()" classname="com.northwind.api.CartApiTest" time="0.0">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[21:02:41.002 INFO  WireMock - Started on port 8089
+]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

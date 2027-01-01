@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Test reports')}"></head>
+<body data-page="list">
+<header class="top">
+  <div class="wrap page-head"><h1>Test reports</h1></div>
+</header>
+<main id="live" class="wrap">
+  <p class="empty" th:if="${suites.isEmpty()}">No test runs yet. They appear here as soon as the first one starts.</p>
+  <div class="table-box" th:unless="${suites.isEmpty()}">
+    <table class="list">
+      <thead>
+        <tr><th scope="col">Suite</th><th scope="col">Latest run</th><th scope="col">Status</th><th scope="col">Result</th>
+          <th scope="col">Started</th><th scope="col">Last 20 runs</th></tr>
+      </thead>
+      <tbody>
+        <tr th:each="suite : ${suites}" th:with="run=${suite.latest}">
+          <th scope="row"><a th:href="@{/suites/{s}(s=${suite.name})}" th:text="${suite.name}"></a></th>
+          <td><a th:href="@{/suites/{s}/runs/{i}(s=${suite.name},i=${run.index})}" th:text="|#${run.index}|"></a></td>
+          <td><span th:replace="~{report :: status(${run})}"></span></td>
+          <td th:classappend="|v-${run.style}|" th:text="${run.verdict}"></td>
+          <td><time th:datetime="${run.startedAt}" th:text="${run.startedAt}"></time></td>
+          <td>
+            <span class="run-strip">
+              <a th:each="r : ${suite.recent}" class="run-cell" th:classappend="|c-${r.style}|"
+                 th:href="@{/suites/{s}/runs/{i}(s=${suite.name},i=${r.index})}"
+                 th:title="|#${r.index}: ${r.verdict}|"><span class="sr" th:text="|Run ${r.index}: ${r.verdict}|"></span></a>
+            </span>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

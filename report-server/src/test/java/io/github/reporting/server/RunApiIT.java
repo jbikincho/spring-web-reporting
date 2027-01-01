@@ -305,7 +305,7 @@ class RunApiIT {
     @Test
     void totalsIncludeEveryAcceptedResultWhenFinishComesAtTheSameTime() throws Exception {
         int allAccepted = 0;
-        for (int round = 0; round < 20; round++) {
+        for (int round = 0; round < 100; round++) {
             int run = startRun();
             var statuses = inParallel(12, i -> i == 6
                     ? call(post(run(run) + "/finish"), null).getStatus() * 1000

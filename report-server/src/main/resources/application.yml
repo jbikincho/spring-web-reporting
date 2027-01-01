@@ -27,6 +27,20 @@ spring:
   mvc:
     problemdetails:
       enabled: true
+  web:
+    resources:
+      # Adds a hash of the content to the names of CSS and script files, so a new version is never mixed with an old one.
+      chain:
+        strategy:
+          content:
+            enabled: true
+      cache:
+        cachecontrol:
+          max-age: 30d
+
+server:
+  compression:
+    enabled: true
 
 # Keys that allow sending results, normally set with REPORT_API_KEYS (separate several with commas).
 # With REPORT_API_KEY_REQUIRED=false anyone who can reach the server can send results.
