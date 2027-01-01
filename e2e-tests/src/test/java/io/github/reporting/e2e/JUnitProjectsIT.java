@@ -14,6 +14,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
@@ -24,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.testcontainers.mongodb.MongoDBContainer;
 
 /** Real Maven projects report to the packaged server. */
@@ -174,19 +176,33 @@ class JUnitProjectsIT {
         assertThat(withoutServer).contains("[test-report] WARNING");
     }
 
-    @Test
-    void playwrightFailuresHaveScreenshots() throws Exception {
-        maven("playwright", reporting());
+    @ParameterizedTest(name = "JUnit {0}")
+    @ValueSource(strings = {"6.1.3", "5.10.5"})
+    void failuresInTheBrowserHaveScreenshots(String junit) throws Exception {
+        maven("playwright", reporting(), "-Djunit.version=" + junit);
 
-        assertTotals(read("/runs/1"), Map.of("total", 3, "passed", 1, "failed", 2));
+        assertTotals(read("/runs/1"), Map.of("total", 11, "passed", 2, "failed", 9));
         String results = read("/runs/1/results");
-        for (String method : List.of("paymentIsAccepted", "cartIsEmpty")) {
-            String file = JsonPath.read(result(results, method), "$.attempts[0].attachments[0].fileId");
-            byte[] image = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + file)).build(),
-                    HttpResponse.BodyHandlers.ofByteArray()).body();
-            assertThat(image).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
+        var screenshots = new TreeMap<String, Integer>();
+        for (String id : JsonPath.<List<String>>read(results, "$[*].id")) {
+            String result = read("/runs/1/results/" + id);
+            List<String> files = JsonPath.read(result, "$.attempts[0].attachments[*].fileId");
+            screenshots.put(JsonPath.read(result, "$.displayName"), files.size());
+            for (String file : files) {
+                byte[] image = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + file)).build(),
+                        HttpResponse.BodyHandlers.ofByteArray()).body();
+                assertThat(image).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
+            }
         }
-        assertThat(JsonPath.<List<?>>read(result(results, "headingIsShown"), "$.attempts[0].attachments")).isEmpty();
+        var byTest = new TreeMap<String, Integer>();
+        screenshots.forEach((name, count) -> byTest.put(name.replaceAll("\\(.*\\[", " [").replaceAll("].*|\\(.*", ""), count));
+        assertThat(byTest).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+                Map.entry("headingIsShown", 0), Map.entry("paymentIsAccepted", 1), Map.entry("cartIsEmpty", 1),
+                // @BeforeEach fails
+                Map.entry("afterLogin", 1), Map.entry("payAfterLogin [1", 1), Map.entry("payAfterLogin [2", 1),
+                // @AfterEach fails. When the test failed before, its own screenshot is enough.
+                Map.entry("onlyCleanupFails", 1), Map.entry("testAndCleanupFail", 1),
+                Map.entry("heading [1", 0), Map.entry("heading [2", 1), Map.entry("twoBrowsers", 2)));
     }
 
     // --- helpers

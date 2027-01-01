@@ -11,8 +11,8 @@ import org.junit.jupiter.api.extension.ReflectiveInvocationContext;
 import org.opentest4j.TestAbortedException;
 
 /**
- * Takes a screenshot when a test method or a {@code @BeforeEach} method fails, before {@code @AfterEach} closes the
- * browser. The browser, a Selenium WebDriver or a Playwright Page, is found in the fields of the test class or in the
+ * Takes a screenshot when a test method, a {@code @BeforeEach} or an {@code @AfterEach} method fails, before
+ * {@code @AfterEach} closes the browser. The browser, a Selenium WebDriver or a Playwright Page, is found in the fields of the test class or in the
  * parameters of the method.
  *
  * <p>Use it with {@code @ExtendWith(ScreenshotOnFailure.class)}, or for all tests with
@@ -38,6 +38,18 @@ public class ScreenshotOnFailure implements InvocationInterceptor {
         proceed(invocation, method, context);
     }
 
+    /** When the test failed before, its own screenshot is the useful one, and the browser may be closed by now. */
+    @Override
+    public void interceptAfterEachMethod(Invocation<Void> invocation, ReflectiveInvocationContext<Method> method,
+            ExtensionContext context) throws Throwable {
+        if (context.getExecutionException().isPresent()) {
+            invocation.proceed();
+        } else {
+            proceed(invocation, method, context);
+        }
+    }
+
+    /** For all these methods, the context and its id are those of the test, which the listener reports. */
     private static void proceed(Invocation<Void> invocation, ReflectiveInvocationContext<Method> method,
             ExtensionContext context) throws Throwable {
         try {
