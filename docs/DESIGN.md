@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: steps 1 to 3 of the development plan are implemented (1 January 2027).
+Status: steps 1 to 4 of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -75,17 +75,17 @@ Both ways in end at the same run service, so the stored data and the report look
 
 ```text
 spring-web-reporting/
-  report-model/        request and response classes shared by server and Java clients
   report-server/       Spring Boot application
     ingest/            live API: start run, add result, finish run
     importer/          one parser per report format, screenshot matching
     run/               run service, documents, repositories, GridFS storage
     web/               pages, Thymeleaf templates, CSS, script
     query/             read API
-  report-client/       HTTP client: queue, retries, run start and finish
-  report-junit/        JUnit Platform listener
+  report-client/       HTTP client for Java: queue, retries, run start and finish. Has no dependencies.
+  report-junit/        JUnit Platform listener and screenshot helper
   report-testng/       TestNG listener
   report-playwright/   npm package with a Playwright Test reporter
+  e2e-tests/           real test projects that report to the packaged server
   simulator/           plays an example run through the API
   docker-compose.yml   application and MongoDB
 ```
@@ -100,7 +100,7 @@ spring-web-reporting/
 | `lastRunIndex` | Counter used to number runs |
 | `createdAt` | First use |
 
-A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two runs starting together never get the same number. Numbers are not reused, and a gap is possible if a start request fails halfway.
+A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two runs starting together never get the same number. Numbers are not reused, and a gap is possible if a start request fails halfway, or if two processes start the same shared run at the same moment.
 
 ### `runs`
 
@@ -306,7 +306,12 @@ Rules for all clients:
 
 For Java tests, the listener does not know the browser. We provide a small helper, based on the extension in the report-js README, that takes the screenshot on failure with Selenium or Playwright and passes it to the listener.
 
-**Main technical risk.** Surefire can run tests in several Java processes, and can run failed tests again after the first pass. The listener therefore cannot simply finish the run when the first test plan ends. The proposal is to finish when the process exits in the normal case, and to use `externalKey` with an explicit finish call from CI when there are several processes. Step 4 begins with a trial of this.
+**When is a run finished?** A trial with Surefire 2.22 to 3.7 showed:
+
+- With one process, JUnit starts another test plan for every rerun of failed tests, and Surefire up to 3.2 even opens another launcher session. Only the end of the process is a safe moment, so the listener finishes the run there, unless the process ends in the middle of a test.
+- With several processes, none of them knows whether it is the last one. They share a run through `externalKey`, and CI finishes it with an explicit call.
+- A rerun keeps the test ID from JUnit, so it is stored as the next attempt of the same test.
+- A failure in `@BeforeAll` is reported on the class, and its tests never start. It is stored as a failed configuration method.
 
 ### Import after the run
 
@@ -339,6 +344,7 @@ All paths start with `/api/v1`.
 | `POST /suites/{suite}/runs/{index}/results` | Add or update a test result, with files |
 | `POST /suites/{suite}/runs/{index}/heartbeat` | Keep a run active |
 | `POST /suites/{suite}/runs/{index}/finish` | Set `finished` to `true`. Safe to repeat. |
+| `POST /suites/{suite}/runs/finish?externalKey=` | The same, for CI jobs that know only the key |
 | `POST /suites/{suite}/imports` | Import report files |
 | `GET /suites` | Suites with their latest run |
 | `GET /suites/{suite}/runs?from=&to=&finished=&outcome=&page=` | Runs in a time frame, newest first |

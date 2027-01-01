@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -71,6 +72,12 @@ class IngestController {
     Run finish(@PathVariable @SuiteName String suite, @PathVariable long index,
             @RequestBody(required = false) FinishRun request) {
         return runs.finish(suite, index, request == null ? null : request.finishedAt());
+    }
+
+    /** For CI jobs that share one run between several processes and know only its key. */
+    @PostMapping("/finish")
+    Run finishByKey(@PathVariable @SuiteName String suite, @RequestParam String externalKey) {
+        return runs.finish(suite, runs.indexOf(suite, externalKey), null);
     }
 
     /** @param finishedAt the server's time is used when missing */

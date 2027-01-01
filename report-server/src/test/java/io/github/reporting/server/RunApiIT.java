@@ -292,6 +292,15 @@ class RunApiIT {
     }
 
     @Test
+    void runCanBeFinishedByItsKey() throws Exception {
+        call(post(runs()), "{\"framework\":\"JUNIT\",\"externalKey\":\"build-7\"}");
+
+        assertThat(call(post(runs() + "/finish?externalKey=build-8"), null).getStatus()).isEqualTo(404);
+        assertThat(JsonPath.<Boolean>read(call(post(runs() + "/finish?externalKey=build-7"), null)
+                .getContentAsString(), "$.finished")).isTrue();
+    }
+
+    @Test
     void outcomeNeverLooksPassedByMistake() throws Exception {
         assertThat(outcomeWith()).isEqualTo("EMPTY");
         assertThat(outcomeWith(result("A#a", 1, "PASSED"), result("A#b", 1, "SKIPPED"))).isEqualTo("PASSED");

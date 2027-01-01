@@ -3,10 +3,14 @@ WORKDIR /build
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY report-server/pom.xml report-server/
-RUN ./mvnw -B -q dependency:go-offline
+# The other modules are not built here, but Maven wants to see them.
+COPY report-client/pom.xml report-client/
+COPY report-junit/pom.xml report-junit/
+COPY e2e-tests/pom.xml e2e-tests/
+RUN ./mvnw -B -q -pl report-server dependency:go-offline
 COPY report-server/src report-server/src
 # Tests need Docker, so they run in CI and not while the image is built.
-RUN ./mvnw -B -q package -DskipTests
+RUN ./mvnw -B -q -pl report-server package -DskipTests
 
 FROM eclipse-temurin:25-jre
 # curl is used by the health check in docker-compose.yml.

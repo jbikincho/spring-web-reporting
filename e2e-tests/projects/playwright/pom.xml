@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A test project as a user would have it. Its failures are intended. It is started by the end-to-end tests. -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>shop</groupId>
+  <artifactId>playwright-project</artifactId>
+  <version>1</version>
+
+  <properties>
+    <maven.compiler.release>17</maven.compiler.release>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <junit.version>6.1.3</junit.version>
+    <surefire.version>3.7.0</surefire.version>
+  </properties>
+
+  <dependencies>
+    <!-- For @ExtendWith(ScreenshotOnFailure.class). A real project has a normal dependency with scope "test". -->
+    <dependency>
+      <groupId>io.github.reporting</groupId>
+      <artifactId>report-junit</artifactId>
+      <version>local</version>
+      <scope>system</scope>
+      <systemPath>${reporter.junit}</systemPath>
+    </dependency>
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>${junit.version}</version>
+      <scope>test</scope>
+    </dependency>
+    <dependency>
+      <groupId>com.microsoft.playwright</groupId>
+      <artifactId>playwright</artifactId>
+      <version>1.66.1</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+
+  <build>
+    <plugins>
+      <plugin>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>${surefire.version}</version>
+        <configuration>
+          <!-- A real project has a dependency on report-junit instead. Here the files built a moment ago are used. -->
+          <additionalClasspathElements>${reporter.classpath}</additionalClasspathElements>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

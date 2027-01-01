@@ -69,6 +69,11 @@ public class RunService {
         return run;
     }
 
+    public long indexOf(String suiteName, String externalKey) {
+        return findByExternalKey(suiteName, externalKey).map(Run::runIndex)
+                .orElseThrow(() -> new RunNotFoundException(suiteName, "with the key '" + externalKey + "'"));
+    }
+
     /** Sets the finished flag together with the outcome and totals. Repeating it changes nothing. */
     public Run finish(String suiteName, long runIndex, Instant finishedAt) {
         var run = get(suiteName, runIndex);
