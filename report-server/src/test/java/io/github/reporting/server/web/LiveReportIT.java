@@ -7,11 +7,13 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.TimeUnit;
@@ -221,6 +223,161 @@ class LiveReportIT {
                 new LocatorAssertions.HasTextOptions().setTimeout(8000));
     }
 
+    @Test
+    void emptyRunSaysSoBeforeAndAfterItsEnd() throws Exception {
+        startRun("{\"framework\":\"JUNIT\"}");
+        page.navigate(url("/suites/" + suite + "/runs/1"));
+        assertThat(page.locator(".verdict")).hasText("Waiting for the first result");
+        assertThat(page.locator("#empty")).hasText("There are no results yet.");
+
+        post("/api/v1/suites/" + suite + "/runs/1/finish", "{}");
+
+        assertThat(page.locator(".status")).hasText("Finished", new LocatorAssertions.HasTextOptions().setTimeout(3000));
+        assertThat(page.locator(".verdict")).hasText("No tests were run");
+        assertThat(page.locator("#empty")).hasText("This run has no results.");
+        page.reload();
+        assertThat(page.locator("#empty")).hasText("This run has no results.");
+        assertThat(page.locator(".filter:visible")).hasText(new String[] {"All 0", "Failed 0", "Skipped 0", "Passed 0"});
+        assertThat(page.locator("#strip .cell")).hasCount(0);
+    }
+
+    @Test
+    void runWithOnlySkippedTestsDoesNotLookPassed() throws Exception {
+        startRun("{\"framework\":\"TESTNG\"}");
+        send(result("a", "SKIPPED", new Document("skip", new Document("reason", "Not in staging"))));
+        send(result("b", "SKIPPED", new Document()));
+        // Successful configuration methods are not shown.
+        send(result("setUp", "PASSED", new Document()).append("configMethod", true));
+        post("/api/v1/suites/" + suite + "/runs/1/finish", "{}");
+
+        page.navigate(url("/suites/" + suite + "/runs/1"));
+
+        assertThat(page.locator(".verdict")).hasText("2 tests skipped, none run");
+        assertThat(page.locator(".filter:visible")).hasText(new String[] {"All 2", "Failed 0", "Skipped 2", "Passed 0"});
+        assertThat(page.locator("[data-filter=failed]")).isDisabled();
+        assertThat(test("a").locator(".skip-reason")).hasText("Not in staging");
+        assertThat(test("b").locator(".skip-reason")).hasText("No reason was reported by the test run.");
+    }
+
+    @Test
+    void failedConfigurationMethodIsShownWithoutAnyTest() throws Exception {
+        startRun("{\"framework\":\"TESTNG\"}");
+        page.navigate(url("/suites/" + suite + "/runs/1"));
+
+        send(result("setUp", "FAILED", failure("No database", "java.lang.IllegalStateException"))
+                .append("configMethod", true));
+
+        assertThat(test("setUp")).isVisible(within(3000));
+        assertThat(page.locator(".verdict")).hasText("1 configuration method failed so far");
+        assertThat(test("setUp").locator(".tag")).hasText("Configuration method");
+        assertThat(test("setUp").locator(".failure-msg")).hasText("No database");
+        post("/api/v1/suites/" + suite + "/runs/1/finish", "{}");
+        assertThat(page.locator(".verdict")).hasText("1 configuration method failed",
+                new LocatorAssertions.HasTextOptions().setTimeout(3000));
+    }
+
+    @Test
+    void longLogsAndOtherFilesCanBeOpened() throws Exception {
+        startRun("{\"framework\":\"JUNIT\"}");
+        String log = "line of the log\n".repeat(10_000) + "the very last line";
+        String trace = "java.lang.AssertionError" + "\n\tat com.acme.A.a(A.java:1)".repeat(50);
+        sendWithFile(result("a", "FAILED", failure("no", trace).append("stdout", log)),
+                "trace.zip", "application/zip", "ZIP CONTENT");
+        sendWithFile(result("b", "FAILED", failure("no", "x")), "page.html", "text/html", "<script>alert(1)</script>");
+        page.navigate(url("/suites/" + suite + "/runs/1"));
+
+        var a = test("a");
+        assertThat(a.locator(".trace pre")).hasClass(Pattern.compile("clamped"));
+        a.getByText("Show the full trace").click();
+        assertThat(a.locator(".trace pre")).not().hasClass(Pattern.compile("clamped"));
+
+        a.getByText("Standard output").click();
+        var output = a.locator("details", new Locator.LocatorOptions().setHasText("Standard output"));
+        assertThat(output).containsText("This is only the beginning.");
+        assertThat(output.locator("pre")).not().containsText("the very last line");
+        var full = page.waitForPopup(() -> output.getByText("Open the full text").click());
+        assertThat(full.locator("body")).containsText("the very last line");
+        full.close();
+
+        // Files that could run scripts are downloaded and never displayed.
+        assertThat(a.locator(".shot")).hasCount(0);
+        assertThat(download(a, "trace.zip")).isEqualTo("ZIP CONTENT");
+        assertThat(download(test("b"), "page.html")).isEqualTo("<script>alert(1)</script>");
+    }
+
+    @Test
+    void onlyTheFirstTwentyFailuresOpenByThemselves() throws Exception {
+        startRun("{\"framework\":\"JUNIT\"}");
+        for (int i = 1; i <= 18; i++) {
+            send("com.acme.A", "t" + i, 1, "FAILED", "no");
+        }
+        page.navigate(url("/suites/" + suite + "/runs/1"));
+        assertThat(page.locator(".test.open")).hasCount(18);
+
+        for (int i = 19; i <= 25; i++) {
+            send("com.acme.A", "t" + i, 1, "FAILED", "no");
+        }
+
+        assertThat(page.locator(".test")).hasCount(25, new LocatorAssertions.HasCountOptions().setTimeout(5000));
+        assertThat(page.locator(".test.open")).hasCount(20);
+        page.locator(".test:not(.open) .test-row").first().click();
+        assertThat(page.locator(".test.open")).hasCount(21);
+
+        page.reload();
+        assertThat(page.locator(".test")).hasCount(25);
+        assertThat(page.locator(".test.open")).hasCount(20);
+    }
+
+    @Test
+    void wrongAddressesShowAPageWithAWayBack() throws Exception {
+        startRun("{\"framework\":\"JUNIT\"}");
+        String runs = "/suites/" + suite + "/runs/";
+        var expected = new LinkedHashMap<String, Integer>();
+        expected.put(runs + "2", 404);
+        expected.put(runs + "0", 404);
+        expected.put(runs + "-1", 404);
+        expected.put(runs + "abc", 400);
+        expected.put(runs + "99999999999999999999", 400);
+        expected.put("/suites/unknown/runs/1", 404);
+        expected.put("/suites/unknown/runs/latest", 404);
+        expected.put("/suites/not%20valid", 400);
+        expected.put("/suites/" + suite + "?page=-1", 400);
+        expected.put("/suites/" + suite + "?from=yesterday", 400);
+        expected.put("/nothing/here", 404);
+
+        for (var address : expected.entrySet()) {
+            var response = page.navigate(url(address.getKey()));
+            assertThat(response.status()).as(address.getKey()).isEqualTo(address.getValue());
+            assertThat(page.locator("h1").allInnerTexts()).as(address.getKey())
+                    .containsExactly("This page is not available");
+            assertThat(page.getByText("All suites")).hasAttribute("href", "/");
+        }
+        // The browser also logs the status of each page.
+        assertThat(browserErrors).allMatch(e -> e.startsWith("Failed to load resource"));
+        browserErrors.clear();
+    }
+
+    @Test
+    void unknownApiAddressStaysJson() throws Exception {
+        for (String accept : List.of("*/*", "application/json")) {
+            var response = http.send(HttpRequest.newBuilder(URI.create(url("/api/v1/nothing")))
+                    .header("Accept", accept).build(), HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).isEqualTo(404);
+            assertThat(JsonPath.<Integer>read(response.body(), "$.status")).isEqualTo(404);
+        }
+    }
+
+    @Test
+    void wrongResultAddressIsNotAServerError() throws Exception {
+        startRun("{\"framework\":\"JUNIT\"}");
+        for (String id : List.of("abc", "0123456789abcdef01234567")) {
+            var response = http.send(HttpRequest.newBuilder(URI.create(
+                    url("/suites/" + suite + "/runs/1/results/" + id + "/details"))).build(),
+                    HttpResponse.BodyHandlers.ofString());
+            assertThat(response.statusCode()).as(id).isEqualTo(404);
+        }
+    }
+
     // --- helpers
 
     private Locator test(String name) {
@@ -251,10 +408,47 @@ class LiveReportIT {
                 .toJson());
     }
 
+    private static Document result(String method, String status, Document attempt) {
+        return new Document("testKey", "com.acme.A#" + method).append("className", "com.acme.A")
+                .append("methodName", method)
+                .append("attempt", with(new Document("number", 1).append("status", status), attempt));
+    }
+
+    private static Document with(Document target, Document more) {
+        target.putAll(more);
+        return target;
+    }
+
+    private static Document failure(String message, String stackTrace) {
+        return new Document("failure", new Document("kind", "ERROR").append("message", message)
+                .append("stackTrace", stackTrace));
+    }
+
+    private void send(Document result) throws Exception {
+        post("/api/v1/suites/" + suite + "/runs/1/results", result.toJson());
+    }
+
+    private void sendWithFile(Document result, String name, String type, String content) throws Exception {
+        String body = "--cut\r\nContent-Disposition: form-data; name=\"result\"\r\nContent-Type: application/json\r\n\r\n"
+                + result.toJson() + "\r\n--cut\r\nContent-Disposition: form-data; name=\"files\"; filename=\"" + name
+                + "\"\r\nContent-Type: " + type + "\r\n\r\n" + content + "\r\n--cut--\r\n";
+        post("/api/v1/suites/" + suite + "/runs/1/results", "multipart/form-data; boundary=cut", body);
+    }
+
+    private String download(Locator test, String name) throws Exception {
+        var download = page.waitForDownload(() -> test.getByText(name).click());
+        assertThat(download.suggestedFilename()).isEqualTo(name);
+        return Files.readString(download.path());
+    }
+
     private void post(String path, String json) throws Exception {
+        post(path, "application/json", json);
+    }
+
+    private void post(String path, String type, String body) throws Exception {
         var response = http.send(HttpRequest.newBuilder(URI.create(url(path)))
-                .header("Content-Type", "application/json").header("X-Api-Key", ServerTest.API_KEY)
-                .POST(HttpRequest.BodyPublishers.ofString(json)).build(), HttpResponse.BodyHandlers.ofString());
+                .header("Content-Type", type).header("X-Api-Key", ServerTest.API_KEY)
+                .POST(HttpRequest.BodyPublishers.ofString(body)).build(), HttpResponse.BodyHandlers.ofString());
         assertThat(response.statusCode()).as(response.body()).isBetween(200, 299);
     }
 }

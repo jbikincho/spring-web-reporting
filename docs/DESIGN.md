@@ -261,7 +261,7 @@ The flag is set by the finish call, which the listener sends after the last test
 
 **If the test process crashes**, nobody sends the finish call, so the run correctly stays "In progress". To make this visible, clients send a heartbeat every minute. After 5 minutes without one, the page adds a note such as "No activity since 14:05". The run can still be finished with the finish call, for example from a CI step that always runs.
 
-Totals are calculated from `test_results` while the run is in progress, and saved on the run when it finishes. A result that was being saved at that moment is still added to the totals.
+Totals are calculated from `test_results` while the run is in progress, and saved on the run when it finishes. A result that was being saved at that moment is still added to the totals. Requests that do this at once are ordered by a counter on the run (`totalsVersion`), so each one counts only once and the last one saves the totals.
 
 ## 7. Getting results in
 
