@@ -1,15 +1,19 @@
 package io.github.reporting.server.importer;
 
 import java.io.ByteArrayInputStream;
+import java.io.EOFException;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Stream;
+import java.util.zip.ZipException;
 
 import javax.xml.stream.XMLStreamException;
 
@@ -101,19 +105,21 @@ class ImportService {
                 }
                 continue;
             }
-            byte[] bytes;
-            try (var in = file.open()) {
-                bytes = in.readAllBytes();
-            }
             try {
+                byte[] bytes;
+                try (var in = file.open()) {
+                    bytes = in.readAllBytes();
+                }
                 var source = xml ? new Source(file, bytes, XmlElement.parse(new ByteArrayInputStream(bytes)), null)
                         : new Source(file, bytes, null, json.readTree(bytes));
                 if (isReport(source)) {
                     sources.add(source);
+                } else if (!xml && source.json().isMissingNode()) {
+                    warnings.add(file.name() + " could not be read: The file is empty");
                 } else if (file.required()) {
                     warnings.add(file.name() + " is not a JUnit, TestNG or Playwright report");
                 }
-            } catch (XMLStreamException | JacksonException e) {
+            } catch (XMLStreamException | JacksonException | ZipException | EOFException e) {
                 warnings.add(file.name() + " could not be read: " + Texts.firstLine(e.getMessage()));
             }
         }
@@ -193,12 +199,22 @@ class ImportService {
                 for (int i = 0; i < attempts.size(); i++) {
                     var attempt = attempts.get(i);
                     var mentioned = matcher.mentioned(attempt.mentioned());
-                    var files = new ArrayList<ResultService.Upload>(attempt.included());
-                    files.addAll(mentioned.files());
+                    var found = new LinkedHashSet<>(mentioned.files());
                     int number = i + 1;
                     named.stream().filter(f -> FileMatcher.attemptOf(f, attempts.size()) == number)
-                            .filter(f -> !mentioned.files().contains(f)).forEach(files::add);
-                    var request = description.withAttempt(attempt.result().withMissing(mentioned.missing()));
+                            .forEach(found::add);
+
+                    var files = new ArrayList<ResultService.Upload>(attempt.included());
+                    var missing = new ArrayList<>(mentioned.missing());
+                    for (var file : found) {
+                        String problem = problemOf(file);
+                        if (problem == null) {
+                            files.add(file);
+                        } else {
+                            missing.add(file.name() + " (" + problem + ")");
+                        }
+                    }
+                    var request = description.withAttempt(attempt.result().withMissing(missing));
                     try {
                         if (!results.add(run.suiteName(), run.runIndex(), request, files).stored()) {
                             alreadyKnown++;
@@ -218,6 +234,18 @@ class ImportService {
         }
         if (tooLarge > 0) {
             warnings.add(tooLarge + " results are too large and were left out");
+        }
+    }
+
+    /** Reads the file once before the result is saved. A damaged screenshot must not stop an import halfway. */
+    private static String problemOf(UploadedFile file) {
+        try (var in = file.open()) {
+            in.transferTo(OutputStream.nullOutputStream());
+            return null;
+        } catch (IOException e) {
+            return "could not be read";
+        } catch (ResponseStatusException e) {
+            return "too large";
         }
     }
 }

@@ -84,17 +84,21 @@ final class UploadedFiles implements Closeable {
                 warnings.add(entry.getName() + " is larger than the limit for one file and was left out");
                 continue;
             }
+            long[] counted = {0};
             files.add(new UploadedFile(entry.getName(), null, entry.getSize(),
-                    () -> new Limited(zip.getInputStream(entry)), false));
+                    () -> new Limited(zip.getInputStream(entry), counted), false));
         }
     }
 
     /** The size written in a ZIP file can be wrong, so the real size is checked while reading. */
     private final class Limited extends FilterInputStream {
+        private final long[] counted;
         private long read;
 
-        private Limited(InputStream in) {
+        /** @param counted how much of this file is already part of the total, because a file can be read again */
+        private Limited(InputStream in, long[] counted) {
             super(in);
+            this.counted = counted;
         }
 
         @Override
@@ -113,7 +117,10 @@ final class UploadedFiles implements Closeable {
 
         private void count(int bytes) {
             read += bytes;
-            remaining -= bytes;
+            if (read > counted[0]) {
+                remaining -= read - counted[0];
+                counted[0] = read;
+            }
             if (read > maxFileSize || remaining < 0) {
                 throw new ResponseStatusException(HttpStatus.CONTENT_TOO_LARGE, "The content of a ZIP file is too large");
             }

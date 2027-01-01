@@ -93,7 +93,8 @@ final class TestNgXmlParser {
     /** Groups are listed for the whole suite, with the methods that belong to them. */
     private static Map<String, Set<String>> groupsOf(XmlElement suite) {
         var groups = new HashMap<String, Set<String>>();
-        suite.children("groups").flatMap(g -> g.children("group")).forEach(group -> group.children("method")
+        suite.children("groups").flatMap(g -> g.children("group"))
+                .filter(group -> group.attribute("name") != null).forEach(group -> group.children("method")
                 .forEach(m -> groups.computeIfAbsent(m.attribute("class") + "#" + signatureOf(m), k -> new TreeSet<>())
                         .add(group.attribute("name"))));
         return groups;

@@ -1,6 +1,7 @@
 package io.github.reporting.server.importer;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.junit.jupiter.params.provider.Arguments.arguments;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -8,15 +9,21 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.reporting.server.ServerTest;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
@@ -123,6 +130,103 @@ class ImportApiIT {
         assertThat(page("/runs/1")).contains("pom.xml is not a JUnit, TestNG or Playwright report");
     }
 
+    static Stream<Arguments> brokenFiles() {
+        String declaration = "<?xml version=\"1.0\" encoding=\"UTF-8\"?>";
+        String test = "<testcase classname='a.B' name='x'/>";
+        return Stream.of(
+                arguments("empty.xml", new byte[0]),
+                arguments("blank.xml", " \n ".getBytes()),
+                arguments("only-declaration.xml", declaration.getBytes()),
+                arguments("only-comment.xml", (declaration + "<!-- nothing -->").getBytes()),
+                arguments("truncated.xml", ("<testsuite>" + test).getBytes()),
+                arguments("wrong-end.xml", ("<testsuite>" + test + "</testsuites>").getBytes()),
+                arguments("two-roots.xml", ("<testsuite>" + test + "</testsuite><testsuite/>").getBytes()),
+                arguments("text-after-root.xml", ("<testsuite>" + test + "</testsuite> Done").getBytes()),
+                arguments("wrong-bytes.xml", bytes(declaration + "<testsuite name='", 0xC3, 0x28, 0xFF, "'/>")),
+                arguments("unknown-encoding.xml", "<?xml version='1.0' encoding='no-such'?><testsuite/>".getBytes()),
+                arguments("other-encoding.xml", "<?xml version='1.0' encoding='UTF-16'?><testsuite/>".getBytes()),
+                arguments("control-character.xml", bytes("<testsuite name='", 0x1B, 0x00, 0x01, "'/>")),
+                arguments("binary.xml", new byte[] {(byte) 0x89, 'P', 'N', 'G', 0, 1, 2, 3}),
+                arguments("very-deep.xml", ("<testsuite>".repeat(200_000) + "</testsuite>".repeat(200_000)).getBytes()),
+                arguments("empty.json", new byte[0]),
+                arguments("truncated.json", "{\"config\":{},\"suites\":[".getBytes()),
+                arguments("wrong-bytes.json", bytes("{\"config\":{},\"suites\":[{\"title\":\"", 0xC3, 0x28, 0xFF, "\"}]}")));
+    }
+
+    /** A broken file is named in the answer. It never stops the import of the other files. */
+    @ParameterizedTest(name = "{0}")
+    @MethodSource("brokenFiles")
+    void brokenFileIsAWarning(String name, byte[] content) throws Exception {
+        var alone = send(Map.of(), new MockMultipartFile("results", name, null, content));
+        assertThat(alone.getStatus()).isEqualTo(400);
+        assertThat(alone.getContentAsString()).contains("No test report was found in the upload", name);
+
+        var good = ParserTest.read("surefire/TEST-shop.CartTest.xml").getBytes(StandardCharsets.UTF_8);
+        String run = imported(Map.of(), new MockMultipartFile("results", "reports.zip", null,
+                zip(Map.of("reports/" + name, content, "reports/TEST-shop.CartTest.xml", good))));
+        assertTotals(run, Map.of("total", 12));
+        assertThat(JsonPath.<List<String>>read(run, "$.warnings")).singleElement().asString().startsWith("reports/" + name);
+    }
+
+    @Test
+    void damagedEntriesOfAZipFile() throws Exception {
+        byte[] good = ParserTest.read("surefire-cart-without-reruns.xml").getBytes(StandardCharsets.UTF_8);
+        byte[] text = "0123456789".repeat(500).getBytes();
+        var files = new LinkedHashMap<String, byte[]>();
+        files.put("damaged.xml", text);
+        files.put("CartTest_breaks.png", text);
+        files.put("TEST-shop.CartTest.xml", good);
+        byte[] zip = zip(files);
+        // The compressed content follows each name for the first time. 0xFF is no valid start of it.
+        for (String name : List.of("damaged.xml", "CartTest_breaks.png")) {
+            int content = new String(zip, StandardCharsets.ISO_8859_1).indexOf(name) + name.length();
+            Arrays.fill(zip, content, content + 8, (byte) 0xFF);
+        }
+
+        String run = imported(Map.of(), new MockMultipartFile("results", "reports.zip", null, zip));
+
+        assertThat(run).contains("\"finished\":true");
+        assertTotals(run, Map.of("total", 12));
+        assertThat(JsonPath.<List<String>>read(run, "$.warnings")).anyMatch(w -> w.startsWith("damaged.xml could not be read"));
+        assertThat(files("breaks", 0)).isEmpty();
+        assertThat(JsonPath.<List<String>>read(result("breaks"), "$.attempts[0].missingAttachments"))
+                .containsExactly("CartTest_breaks.png (could not be read)");
+    }
+
+    @Test
+    void fileThatIsNoZip() throws Exception {
+        var response = send(Map.of(), new MockMultipartFile("results", "reports.zip", null, "Hi".getBytes()));
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).contains("reports.zip is not a readable ZIP file");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "{'config':{},'suites':[{}]}",
+            "{'config':{},'suites':[1,null,'x']}",
+            "{'config':{},'suites':[{'specs':[{'tests':[{'annotations':[{}],'results':[{}]}]}]}]}",
+            "{'config':{},'suites':[{'specs':[{'tags':[null,{},1],'tests':[{'results':[{'status':'failed','errors':[{}],"
+                    + "'steps':[{}],'attachments':[{},{'body':'%'}]}]}]}]}],'errors':[{}]}"})
+    void jsonWithMissingFields(String json) throws Exception {
+        imported(Map.of(), new MockMultipartFile("results", "report.json", null, json.replace('\'', '"').getBytes()),
+                attachment("x.png"));
+        page("/runs/1");
+    }
+
+    @Test
+    void xmlWithMissingFields() throws Exception {
+        String run = imported(Map.of(), xml("a.xml", "<testsuites/>"), xml("b.xml", "<testsuite><properties><property/>"
+                        + "</properties><testcase><failure/><properties><property name=''/></properties></testcase></testsuite>"),
+                xml("c.xml", "<testng-results><suite><groups><group><method/></group></groups><test><class><test-method>"
+                        + "<params><param/></params><exception/><custom-attributes><custom-attribute/></custom-attributes>"
+                        + "</test-method></class></test></suite></testng-results>"), attachment("x.png"));
+
+        assertTotals(run, Map.of("passed", 1, "configFailed", 1));
+        page("/runs/1");
+        page("/runs/1/files");
+    }
+
     @Test
     void uploadWithoutAnyReportCreatesNoRun() throws Exception {
         var response = send(Map.of(), new MockMultipartFile("results", "pom.xml", "text/xml", "<project/>".getBytes()));
@@ -176,6 +280,23 @@ class ImportApiIT {
     private static MockMultipartFile report(String file) throws Exception {
         return new MockMultipartFile("results", file.substring(file.indexOf('/') + 1), "text/xml",
                 ParserTest.read(file).getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static MockMultipartFile xml(String name, String content) {
+        return new MockMultipartFile("results", name, "text/xml", content.getBytes(StandardCharsets.UTF_8));
+    }
+
+    /** Texts, and numbers as single bytes. */
+    private static byte[] bytes(Object... parts) {
+        var all = new ByteArrayOutputStream();
+        for (Object part : parts) {
+            if (part instanceof Integer b) {
+                all.write(b);
+            } else {
+                all.writeBytes(part.toString().getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        return all.toByteArray();
     }
 
     private static MockMultipartFile attachment(String name) {

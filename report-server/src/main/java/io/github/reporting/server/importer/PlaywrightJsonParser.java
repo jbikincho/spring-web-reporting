@@ -112,8 +112,10 @@ final class PlaywrightJsonParser {
 
         var tags = new ArrayList<String>();
         for (var tag : spec.path("tags")) {
-            // The JSON report leaves the "@" out.
-            tags.add(tag.asString().startsWith("@") ? tag.asString() : "@" + tag.asString());
+            if (tag.isString()) {
+                // The JSON report leaves the "@" out.
+                tags.add(tag.stringValue().startsWith("@") ? tag.stringValue() : "@" + tag.stringValue());
+            }
         }
         var description = new NewResult(key + suffix, project == null ? file : project + " / " + file, file, title,
                 name + suffix + (severalProjects && project != null ? " - " + project : ""), null, null, null, tags,
