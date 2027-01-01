@@ -318,6 +318,7 @@ For Java tests, the listener does not know the browser. We provide a small helpe
 - A failed attempt that will be retried is reported as skipped with the mark `retried`. It is stored as a failed attempt. The retry follows on the same thread, so the listener recognises it even when a data provider returns new objects.
 - The same method with the same parameters can run several times (`invocationCount`, equal rows, `@BeforeMethod`). These are separate results, numbered by occurrence in `testKey`.
 - Surefire 3.6 and newer runs TestNG through the JUnit Platform. To find the tests, it first starts TestNG in "dry run" mode, where every test seems to pass. The listener ignores that mode. The JUnit listener leaves such tests to the TestNG listener when both are present.
+- The tests of a suite are known only when it starts. With several suites in one execution, the run has no expected number of tests, and the page shows only how many are done.
 - When a data provider fails, TestNG calls the test skipped, and only version 7.6 calls it failed. The report shows what TestNG says.
 
 ### Import after the run

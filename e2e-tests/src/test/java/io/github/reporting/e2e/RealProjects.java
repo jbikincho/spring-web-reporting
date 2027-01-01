@@ -86,34 +86,62 @@ abstract class RealProjects {
 
     /** Runs the tests of a project and returns the output of Maven. */
     String maven(String project, List<String> reporting, String... options) throws Exception {
-        Path copy = work.resolve(project + "-" + UUID.randomUUID());
-        try (var files = Files.walk(ROOT.resolve("e2e-tests/projects/" + project))) {
-            for (Path file : files.filter(Files::isRegularFile).toList()) {
-                Path target = copy.resolve(ROOT.resolve("e2e-tests/projects/" + project).relativize(file));
-                Files.createDirectories(target.getParent());
-                Files.copy(file, target);
+        Path copy = copy(project);
+        var command = new ArrayList<>(List.of(ROOT.resolve("mvnw").toString(), "-B", "test",
+                "-Dreporter.classpath=" + reporterJars(), "-Dreporter.junit=" + jar("report-junit")));
+        command.addAll(reporting);
+        command.addAll(List.of(options));
+        String output = run(copy, command, Map.of());
+        assertThat(output).as("the tests were started").contains("T E S T S");
+        return output;
+    }
+
+    /** Runs the tests of a project with Gradle, which passes environment variables to the tests, but not -D options. */
+    String gradle(String project, String framework) throws Exception {
+        Path copy = copy(project, "gradle");
+        return run(copy, List.of("sh", "gradlew", "--no-daemon", "--console=plain", "test", "--info",
+                "-Pframework=" + framework, "-PreporterClasspath=" + reporterJars()),
+                Map.of("REPORT_URL", url, "REPORT_SUITE", suite));
+    }
+
+    /** Copies projects to a new folder. Later ones are added to the first. */
+    private Path copy(String... projects) throws IOException {
+        Path copy = work.resolve(projects[0] + "-" + UUID.randomUUID());
+        for (String project : projects) {
+            Path source = ROOT.resolve("e2e-tests/projects/" + project);
+            try (var files = Files.walk(source)) {
+                for (Path file : files.filter(Files::isRegularFile).toList()) {
+                    Path target = copy.resolve(source.relativize(file));
+                    Files.createDirectories(target.getParent());
+                    Files.copy(file, target);
+                }
             }
         }
+        return copy;
+    }
+
+    private String reporterJars() throws IOException {
         var jars = new ArrayList<>(List.of(jar("report-client").toString()));
         for (String listener : listeners) {
             jars.add(jar(listener).toString());
         }
-        var command = new ArrayList<>(List.of(ROOT.resolve("mvnw").toString(), "-B", "test",
-                "-Dreporter.classpath=" + String.join(",", jars), "-Dreporter.junit=" + jar("report-junit")));
-        command.addAll(reporting);
-        command.addAll(List.of(options));
-        Path log = copy.resolve("maven.log");
-        var builder = new ProcessBuilder(command).directory(copy.toFile()).redirectErrorStream(true)
+        return String.join(",", jars);
+    }
+
+    private static String run(Path folder, List<String> command, Map<String, String> environment) throws Exception {
+        Path log = folder.resolve("build.log");
+        var builder = new ProcessBuilder(command).directory(folder.toFile()).redirectErrorStream(true)
                 .redirectOutput(log.toFile());
+        builder.environment().putAll(environment);
         builder.environment().put("REPORT_API_KEY", KEY);
         builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
+        // Selenium would send usage statistics.
+        builder.environment().put("SE_AVOID_STATS", "true");
         var process = builder.start();
         if (!process.waitFor(5, TimeUnit.MINUTES)) {
             process.destroyForcibly();
         }
-        String output = Files.readString(log);
-        assertThat(output).as("the tests were started").contains("T E S T S");
-        return output;
+        return Files.readString(log);
     }
 
     private static Path jar(String module) throws IOException {

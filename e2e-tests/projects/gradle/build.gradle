@@ -1,0 +1,28 @@
+// Replaces the Maven build of the sample projects. A real project has a normal dependency on the listener instead of "files".
+plugins {
+    id 'java'
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    testImplementation files(reporterClasspath.split(','))
+    if (framework == 'testng') {
+        testImplementation 'org.testng:testng:7.13.0'
+    } else {
+        testImplementation 'org.junit.jupiter:junit-jupiter:6.1.3'
+        testRuntimeOnly 'org.junit.platform:junit-platform-launcher:6.1.3'
+    }
+}
+
+test {
+    if (framework == 'testng') {
+        useTestNG()
+        // Gradle looks for tests in all classes. This one kills the process.
+        exclude '**/Crash.class'
+    } else {
+        useJUnitPlatform()
+    }
+}

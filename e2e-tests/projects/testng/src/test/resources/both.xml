@@ -1,0 +1,7 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Both">
+  <suite-files>
+    <suite-file path="first.xml"/>
+    <suite-file path="second.xml"/>
+  </suite-files>
+</suite>

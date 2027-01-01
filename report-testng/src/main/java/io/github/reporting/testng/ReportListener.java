@@ -17,6 +17,7 @@ import io.github.reporting.client.RunReporter;
 import io.github.reporting.client.Screenshots;
 import io.github.reporting.client.TestAttempt;
 import io.github.reporting.client.TestAttempt.Status;
+import org.testng.IAlterSuiteListener;
 import org.testng.IConfigurationListener;
 import org.testng.IExecutionListener;
 import org.testng.ISuite;
@@ -28,6 +29,7 @@ import org.testng.Reporter;
 import org.testng.SkipException;
 import org.testng.annotations.CustomAttribute;
 import org.testng.annotations.Test;
+import org.testng.xml.XmlSuite;
 
 /**
  * Reports TestNG tests while they run. TestNG finds it by itself. It does nothing unless {@code report.url} is set.
@@ -39,7 +41,8 @@ import org.testng.annotations.Test;
  * tests. Surefire 3.6 and newer also starts TestNG in "dry run" mode to find the tests. Every test seems to pass then,
  * so nothing is reported in that mode.
  */
-public class ReportListener implements IExecutionListener, ISuiteListener, ITestListener, IConfigurationListener {
+public class ReportListener implements IAlterSuiteListener, IExecutionListener, ISuiteListener, ITestListener,
+        IConfigurationListener {
 
     /** One per process, shared by all executions. */
     private static final State STATE = new State();
@@ -51,6 +54,7 @@ public class ReportListener implements IExecutionListener, ISuiteListener, ITest
         private final ConcurrentHashMap<String, Attempts.Attempt> running = new ConcurrentHashMap<>();
         private volatile RunReporter reporter;
         private int activeExecutions;
+        private boolean severalSuites;
 
         synchronized void executionStarted() {
             activeExecutions++;
@@ -61,9 +65,14 @@ public class ReportListener implements IExecutionListener, ISuiteListener, ITest
             activeExecutions--;
         }
 
+        /** TestNG tells the tests of a suite only when it starts, so the total of several suites is not known in time. */
+        synchronized void suitesLoaded(List<XmlSuite> suites) {
+            severalSuites = suites.size() > 1 || suites.stream().anyMatch(suite -> !suite.getChildSuites().isEmpty());
+        }
+
         synchronized void suiteStarted(ISuite suite) {
             if (reporter == null && settings.isPresent()) {
-                reporter = RunReporter.start(settings.get(), "TESTNG", countTests(suite));
+                reporter = RunReporter.start(settings.get(), "TESTNG", severalSuites ? null : countTests(suite));
                 Runtime.getRuntime().addShutdownHook(new Thread(this::exit, "test-report-exit"));
             }
         }
@@ -78,6 +87,14 @@ public class ReportListener implements IExecutionListener, ISuiteListener, ITest
     }
 
     // --- events
+
+    /** Changes nothing. It is the only event that shows all suites before the first one starts. */
+    @Override
+    public void alter(List<XmlSuite> suites) {
+        if (!isDryRun()) {
+            STATE.suitesLoaded(suites);
+        }
+    }
 
     @Override
     public void onExecutionStart() {

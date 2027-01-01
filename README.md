@@ -75,7 +75,7 @@ All requests are listed in the [design](docs/DESIGN.md#8-rest-api).
 
 ## Build and test
 
-You need JDK 25 or newer, and Docker running, because the integration tests start a real MongoDB. They also open the pages in Chromium, which is downloaded on the first run, and run small Maven projects that report to the server.
+You need JDK 25 or newer, and Docker running, because the integration tests start a real MongoDB. They also open the pages in Chromium, which is downloaded on the first run, and run small Maven and Gradle projects that report to the server. The first run downloads Gradle, and also Chrome if it is not installed.
 
 ```bash
 ./mvnw verify

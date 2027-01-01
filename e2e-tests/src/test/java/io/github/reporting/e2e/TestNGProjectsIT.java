@@ -9,6 +9,7 @@ import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** TestNG projects. The JUnit listener is there too, because Surefire 3.6 and newer runs TestNG through JUnit. */
 class TestNGProjectsIT extends RealProjects {
@@ -143,6 +144,48 @@ class TestNGProjectsIT extends RealProjects {
                 .isEqualTo("Nightly / Chrome");
     }
 
+    /** Two files, and one file that includes the two. */
+    @ParameterizedTest
+    @ValueSource(strings = {"src/test/resources/first.xml,src/test/resources/second.xml", "src/test/resources/both.xml"})
+    void severalSuitesAreOneRunWithoutAWrongNumberOfExpectedTests(String files) throws Exception {
+        maven("testng", reporting(), "-Dsurefire.suiteXmlFiles=" + files, "-Dsurefire.version=3.5.4");
+
+        String run = read("/runs/1");
+        assertThat(run).contains("\"finished\":true");
+        assertTotals(run, Map.of("total", 3, "passed", 3));
+        assertThat(JsonPath.<Integer>read(read("/runs"), "$.totalItems")).isEqualTo(1);
+        // Each suite is known only when it starts, so the total is not known at the beginning.
+        assertThat(JsonPath.<Integer>read(run, "$.expectedTests")).isNull();
+        assertThat(names(read("/runs/1/results"), "addsItem")).hasSize(1);
+    }
+
+    @Test
+    void gradleProjectReportsTheSame() throws Exception {
+        assertThat(gradle("testng", "testng")).contains("[test-report] Report:");
+
+        String run = read("/runs/1");
+        assertThat(run).contains("\"finished\":true");
+        assertTotals(run, TOTALS);
+        assertThat(attempts(result(read("/runs/1/results"), "flaky"))).containsExactly("FAILED", "PASSED");
+    }
+
+    /** Each framework has its own run, and no test is in both. */
+    @Test
+    void projectWithJUnitAndTestNG() throws Exception {
+        maven("mixed", reporting());
+
+        String runs = read("/runs");
+        assertThat(JsonPath.<Integer>read(runs, "$.totalItems")).isEqualTo(2);
+        for (String framework : List.of("JUNIT", "TESTNG")) {
+            String run = "$.items[?(@.framework == '" + framework + "')]";
+            assertThat(JsonPath.<List<Boolean>>read(runs, run + ".finished")).containsExactly(true);
+            assertThat(JsonPath.<List<Integer>>read(runs, run + ".totals.total"))
+                    .containsExactly(framework.equals("JUNIT") ? 1 : 2);
+            assertThat(JsonPath.<List<Integer>>read(runs, run + ".totals.failed"))
+                    .containsExactly(framework.equals("JUNIT") ? 0 : 1);
+        }
+    }
+
     @Test
     void failuresBeforeACrashAreSaved() throws Exception {
         maven("testng", reporting(), "-Dtest=Crash");
@@ -166,8 +209,9 @@ class TestNGProjectsIT extends RealProjects {
     void failuresInTheBrowserHaveScreenshots() throws Exception {
         maven("testng-playwright", reporting());
 
-        assertTotals(read("/runs/1"), Map.of("total", 3, "passed", 1, "failed", 1, "skipped", 1, "configFailed", 1));
+        assertTotals(read("/runs/1"), Map.of("total", 4, "passed", 1, "failed", 2, "skipped", 1, "configFailed", 1));
         assertThat(screenshots(name -> name)).containsAllEntriesOf(Map.of("paymentIsAccepted", 1, "headingIsShown", 0,
+                "productIsAvailable", 1,
                 "logIn for afterLogin", 1, "afterLogin", 0));
     }
 

@@ -97,6 +97,15 @@ class JUnitProjectsIT extends RealProjects {
     }
 
     @Test
+    void gradleProjectReportsTheSame() throws Exception {
+        assertThat(gradle("junit", "junit")).contains("[test-report] Report:");
+
+        String run = read("/runs/1");
+        assertThat(run).contains("\"finished\":true");
+        assertTotals(run, Map.of("total", 16, "passed", 6, "failed", 4, "errors", 2, "skipped", 6, "configFailed", 1));
+    }
+
+    @Test
     void failuresBeforeACrashAreSaved() throws Exception {
         maven("junit", reporting(), "-Dtest=CrashTest", "-DargLine=-Dcrash=true");
 
@@ -124,9 +133,9 @@ class JUnitProjectsIT extends RealProjects {
     void failuresInTheBrowserHaveScreenshots(String junit) throws Exception {
         maven("playwright", reporting(), "-Djunit.version=" + junit);
 
-        assertTotals(read("/runs/1"), Map.of("total", 11, "passed", 2, "failed", 9));
+        assertTotals(read("/runs/1"), Map.of("total", 12, "passed", 2, "failed", 10));
         assertThat(screenshots(name -> name.replaceAll("\\(.*\\[", " [").replaceAll("].*|\\(.*", ""))).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
-                Map.entry("headingIsShown", 0), Map.entry("paymentIsAccepted", 1), Map.entry("cartIsEmpty", 1),
+                Map.entry("productIsAvailable", 1), Map.entry("headingIsShown", 0), Map.entry("paymentIsAccepted", 1), Map.entry("cartIsEmpty", 1),
                 // @BeforeEach fails
                 Map.entry("afterLogin", 1), Map.entry("payAfterLogin [1", 1), Map.entry("payAfterLogin [2", 1),
                 // @AfterEach fails. When the test failed before, its own screenshot is enough.
