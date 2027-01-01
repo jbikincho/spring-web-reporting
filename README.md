@@ -2,12 +2,12 @@
 
 Stores test results from JUnit, TestNG and Playwright in MongoDB and serves them as a web report.
 
-Current state: step 1 of the [development plan](docs/DESIGN.md#11-development-plan), the project base. There are no report pages yet.
+Current state: steps 1 and 2 of the [development plan](docs/DESIGN.md#11-development-plan). Results can be sent, stored and read through the API. There are no report pages yet.
 
 ## Start with Docker
 
 ```bash
-cp .env.example .env      # then set your own passwords
+cp .env.example .env      # then set your own passwords and API key
 docker compose up -d --build --wait
 curl http://localhost:8080/actuator/health
 ```
@@ -15,6 +15,49 @@ curl http://localhost:8080/actuator/health
 The passwords are applied when the database is first created. Changing them in `.env` later does not change them in an existing database.
 
 `docker compose down` stops both parts and keeps the data. Adding `-v` deletes the data too.
+
+## Send and read results
+
+Sending needs the key from `REPORT_API_KEYS`. Reading is open to everyone.
+
+```bash
+API=http://localhost:8080/api/v1/suites/checkout-ui/runs
+KEY="X-Api-Key: <your key>"
+
+# Start a run. The answer contains its runIndex, here 1.
+curl -H "$KEY" -H "Content-Type: application/json" -d '{"framework":"JUNIT"}' $API
+
+# Send a failed test with a screenshot. Repeat "files" for more files.
+cat > result.json <<'JSON'
+{
+  "testKey": "com.acme.CheckoutTest#pay()",
+  "className": "com.acme.CheckoutTest",
+  "methodName": "pay",
+  "attempt": {
+    "number": 1,
+    "status": "FAILED",
+    "failure": {
+      "kind": "ASSERTION",
+      "type": "java.lang.AssertionError",
+      "message": "Wrong total",
+      "stackTrace": "java.lang.AssertionError: Wrong total\n\tat com.acme.CheckoutTest.pay(CheckoutTest.java:42)"
+    },
+    "stdout": "Opening the payment page"
+  }
+}
+JSON
+curl -H "$KEY" -F "result=@result.json;type=application/json" -F "files=@pay.png;type=image/png" $API/1/results
+
+# Finish the run
+curl -X POST -H "$KEY" $API/1/finish
+
+# Read
+curl "$API?from=2027-01-01T00:00:00Z&to=2027-02-01T00:00:00Z"
+curl $API/1
+curl "$API/1/results?status=FAILED"
+```
+
+All requests are listed in the [design](docs/DESIGN.md#8-rest-api).
 
 ## Build and test
 
