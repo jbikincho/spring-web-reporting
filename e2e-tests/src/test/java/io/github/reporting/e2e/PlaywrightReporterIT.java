@@ -152,8 +152,7 @@ class PlaywrightReporterIT extends RealProjects {
         var process = start(PROJECT, Map.of("WAIT", "true"), List.of("--project=api", "--retries=0", "--workers=1"), log);
         try {
             // The failure is in the database while the last test is still running.
-            for (int i = 0; i < 100 && !(get("/api/v1/suites/" + suite + "/runs/1/results").body()
-                    .matches("(?s).*\"RUNNING\".*")); i++) {
+            for (int i = 0; i < 300 && !isLastTestRunning(); i++) {
                 Thread.sleep(200);
             }
             assertTotals(read("/runs/1"), Map.of("failed", 1, "running", 1));
@@ -228,6 +227,16 @@ class PlaywrightReporterIT extends RealProjects {
     }
 
     // --- helpers
+
+    /** The first test failed, the second was skipped because of it, and the third is running. */
+    private boolean isLastTestRunning() throws Exception {
+        var run = get("/api/v1/suites/" + suite + "/runs/1");
+        if (run.statusCode() != 200) {
+            return false;
+        }
+        Map<String, Integer> totals = JsonPath.read(run.body(), "$.totals");
+        return totals.get("failed") == 1 && totals.get("skipped") == 1 && totals.get("running") == 1;
+    }
 
     /** The file arrives complete, and as a download that the browser does not try to show. */
     private static void assertStored(String result, String type, String name, int... start) throws Exception {
