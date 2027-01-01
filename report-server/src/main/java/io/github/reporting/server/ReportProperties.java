@@ -4,8 +4,10 @@ import java.util.List;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
+/** @param acceptVideos whether videos are stored. They and traces need much more space than all other data. */
 @ConfigurationProperties("report")
-public record ReportProperties(boolean apiKeyRequired, List<String> apiKeys) {
+public record ReportProperties(boolean apiKeyRequired, List<String> apiKeys, boolean acceptVideos,
+        boolean acceptTraces) {
 
     public ReportProperties {
         apiKeys = apiKeys == null ? List.of() : apiKeys.stream().filter(key -> !key.isBlank()).toList();

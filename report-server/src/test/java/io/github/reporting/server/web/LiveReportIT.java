@@ -282,7 +282,7 @@ class LiveReportIT {
         String log = "line of the log\n".repeat(10_000) + "the very last line";
         String trace = "java.lang.AssertionError" + "\n\tat com.acme.A.a(A.java:1)".repeat(50);
         sendWithFile(result("a", "FAILED", failure("no", trace).append("stdout", log)),
-                "trace.zip", "application/zip", "ZIP CONTENT");
+                "orders.zip", "application/zip", "ZIP CONTENT");
         sendWithFile(result("b", "FAILED", failure("no", "x")), "page.html", "text/html", "<script>alert(1)</script>");
         page.navigate(url("/suites/" + suite + "/runs/1"));
 
@@ -301,7 +301,7 @@ class LiveReportIT {
 
         // Files that could run scripts are downloaded and never displayed.
         assertThat(a.locator(".shot")).hasCount(0);
-        assertThat(download(a, "trace.zip")).isEqualTo("ZIP CONTENT");
+        assertThat(download(a, "orders.zip")).isEqualTo("ZIP CONTENT");
         assertThat(download(test("b"), "page.html")).isEqualTo("<script>alert(1)</script>");
     }
 

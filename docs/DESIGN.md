@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: steps 1 to 5 of the development plan are implemented (1 January 2027).
+Status: steps 1 to 6 of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -288,7 +288,7 @@ sequenceDiagram
   S-->>B: "Finished", updates stop
 ```
 
-**Failures are saved directly.** A failed test is sent at once in one multipart request with its stack trace, logs and screenshots. The server answers only after everything is in MongoDB. The Java listeners wait up to 5 seconds for that answer before the next test on that thread starts, so a failure survives a later crash of the test process. The Playwright reporter also sends at once, but Playwright does not let a reporter hold back the next test.
+**Failures are saved directly.** A failed test is sent at once in one multipart request with its stack trace, logs and screenshots. The server answers only after everything is in MongoDB. The Java listeners wait up to 5 seconds for that answer before the next test on that thread starts, so a failure survives a later crash of the test process. The Playwright reporter also sends at once, but Playwright does not let a reporter hold back the next test. It waits only at the end of the run.
 
 Rules for all clients:
 
@@ -405,7 +405,7 @@ report-js declares the MIT licence in `package.json` but has no licence file. We
 - **XML parsing** has DTDs and external entities disabled, because uploaded XML could otherwise read server files.
 - **Pages** send a Content Security Policy that allows only the server's own scripts, so text from a test can never run as code.
 - **Uploaded files**: only PNG, JPEG, GIF and WebP are shown in the page. Everything else, including SVG and HTML, is sent as a download, because it can contain scripts.
-- **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on.
+- **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on (`REPORT_ACCEPT_VIDEOS`, `REPORT_ACCEPT_TRACES`). Otherwise the result names them as missing.
 - **Retention**: a daily job deletes runs that started more than 365 days ago, with their results, logs and screenshots. The run itself is deleted last, so an interrupted job continues the next day. The period is configurable. Run numbering continues and is not reset. The same job removes files left behind by failed uploads.
 - **MongoDB** runs with a login, a named Docker volume and a scheduled `mongodump`. The design needs no multi-document transactions, so a single server is enough.
 - **Monitoring** uses Spring Boot Actuator health, including the database connection.

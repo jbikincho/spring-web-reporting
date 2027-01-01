@@ -47,6 +47,9 @@ server:
 report:
   api-key-required: ${REPORT_API_KEY_REQUIRED:true}
   api-keys: ${REPORT_API_KEYS:}
+  # Videos and Playwright traces are large, so they are stored only when this is switched on.
+  accept-videos: ${REPORT_ACCEPT_VIDEOS:false}
+  accept-traces: ${REPORT_ACCEPT_TRACES:false}
 
 management:
   endpoints:

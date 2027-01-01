@@ -12,12 +12,12 @@ import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 /** TestNG projects. The JUnit listener is there too, because Surefire 3.6 and newer runs TestNG through JUnit. */
-class TestNGProjectsIT extends RealProjects {
+class ProjectsWithTestNGIT extends RealProjects {
 
     private static final Map<String, Integer> TOTALS = Map.of("total", 20, "running", 0, "passed", 12, "flaky", 2,
             "configFailed", 1);
 
-    TestNGProjectsIT() {
+    ProjectsWithTestNGIT() {
         super("report-junit", "report-testng");
     }
 
@@ -217,15 +217,5 @@ class TestNGProjectsIT extends RealProjects {
 
     private static List<String> names(String results, String method) {
         return JsonPath.read(results, "$[?(@.methodName == '" + method + "')].displayName");
-    }
-
-    private String details(String results, String displayName) throws Exception {
-        List<String> ids = JsonPath.read(results, "$[?(@.displayName == '" + displayName + "')].id");
-        assertThat(ids).as(displayName).hasSize(1);
-        return read("/runs/1/results/" + ids.getFirst());
-    }
-
-    private static List<String> attempts(String result) {
-        return JsonPath.read(result, "$.attempts[*].status");
     }
 }

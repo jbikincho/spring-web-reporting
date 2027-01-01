@@ -27,14 +27,14 @@ import org.testcontainers.mongodb.MongoDBContainer;
 /** Runs real Maven projects that report to the packaged server. */
 abstract class RealProjects {
 
-    private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
+    static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
     private static final String JAVA = ProcessHandle.current().info().command().orElseThrow();
-    private static final String KEY = "e2e-key";
+    static final String KEY = "e2e-key";
 
     private static final MongoDBContainer MONGO = new MongoDBContainer("mongo:8.0.40");
     private static final HttpClient HTTP = HttpClient.newHttpClient();
     private static Process server;
-    private static String url;
+    static String url;
 
     @TempDir
     Path work;
@@ -51,22 +51,30 @@ abstract class RealProjects {
     static void startServer() throws Exception {
         MONGO.start();
         url = "http://localhost:" + freePort();
+        server = startServer(url, Map.of());
+    }
+
+    /** Starts one more server with the same database. */
+    static Process startServer(String url, Map<String, String> environment) throws Exception {
         var builder = new ProcessBuilder(JAVA, "-jar", ROOT.resolve("report-server/target/report-server.jar").toString(),
                 "--server.port=" + URI.create(url).getPort(), "--report.api-keys=" + KEY,
                 "--spring.mongodb.uri=" + MONGO.getReplicaSetUrl("reports"))
-                .redirectErrorStream(true).redirectOutput(Path.of("target/server.log").toFile());
-        server = builder.start();
+                .redirectErrorStream(true).redirectOutput(Path.of("target/server-" + URI.create(url).getPort() + ".log").toFile());
+        builder.environment().putAll(environment);
+        var process = builder.start();
         for (int i = 0; i < 120; i++) {
             try {
-                if (get("/actuator/health").statusCode() == 200) {
-                    return;
+                var health = HttpRequest.newBuilder(URI.create(url + "/actuator/health")).build();
+                if (HTTP.send(health, HttpResponse.BodyHandlers.discarding()).statusCode() == 200) {
+                    return process;
                 }
             } catch (IOException e) {
                 // Not listening yet.
             }
             Thread.sleep(500);
         }
-        throw new IllegalStateException("The server did not start, see target/server.log");
+        process.destroy();
+        throw new IllegalStateException("The server did not start, see target/server-*.log");
     }
 
     @AfterAll
@@ -197,11 +205,28 @@ abstract class RealProjects {
             List<String> files = JsonPath.read(result, "$.attempts[0].attachments[*].fileId");
             screenshots.put(shortName.apply(JsonPath.read(result, "$.displayName")), files.size());
             for (String file : files) {
-                byte[] image = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + file)).build(),
-                        HttpResponse.BodyHandlers.ofByteArray()).body();
-                assertThat(image).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
+                assertThat(image(file)).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
             }
         }
         return screenshots;
+    }
+
+    String details(String results, String displayName) throws Exception {
+        List<String> ids = JsonPath.read(results, "$[?(@.displayName == '" + displayName + "')].id");
+        assertThat(ids).as(displayName).hasSize(1);
+        return read("/runs/1/results/" + ids.getFirst());
+    }
+
+    static List<String> attempts(String result) {
+        return JsonPath.read(result, "$.attempts[*].status");
+    }
+
+    static byte[] image(String fileId) throws Exception {
+        return download(fileId).body();
+    }
+
+    static HttpResponse<byte[]> download(String fileId) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + fileId)).build(),
+                HttpResponse.BodyHandlers.ofByteArray());
     }
 }

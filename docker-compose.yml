@@ -32,6 +32,8 @@ services:
       SPRING_MONGODB_USERNAME: report
       SPRING_MONGODB_PASSWORD: ${REPORT_DB_PASSWORD:?Copy .env.example to .env first}
       REPORT_API_KEYS: ${REPORT_API_KEYS:?Set REPORT_API_KEYS in .env, see .env.example}
+      REPORT_ACCEPT_VIDEOS: ${REPORT_ACCEPT_VIDEOS:-false}
+      REPORT_ACCEPT_TRACES: ${REPORT_ACCEPT_TRACES:-false}
     ports:
       - "${REPORT_PORT:-8080}:8080"
     healthcheck:

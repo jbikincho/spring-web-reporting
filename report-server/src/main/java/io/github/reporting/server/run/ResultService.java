@@ -39,11 +39,13 @@ public class ResultService {
     private final MongoTemplate mongo;
     private final RunService runs;
     private final FileStore files;
+    private final FileRules rules;
 
-    ResultService(MongoTemplate mongo, RunService runs, FileStore files) {
+    ResultService(MongoTemplate mongo, RunService runs, FileStore files, FileRules rules) {
         this.mongo = mongo;
         this.runs = runs;
         this.files = files;
+        this.rules = rules;
     }
 
     /** @param stored false when this attempt was already saved, so the request changed nothing */
@@ -168,8 +170,14 @@ public class ResultService {
         var stderr = saveLog(runId, "stderr.txt", a.stderr(), limit, savedFiles);
 
         var attachments = new ArrayList<Attachment>();
+        var missing = new ArrayList<>(orEmpty(a.missingAttachments()));
         for (Upload upload : uploads) {
             String name = fileName(upload.name());
+            String refusal = rules.refusal(name, upload.contentType());
+            if (refusal != null) {
+                missing.add(name + " (" + refusal + ")");
+                continue;
+            }
             try (InputStream content = upload.open()) {
                 String fileId = files.save(runId, name, upload.contentType(), content);
                 savedFiles.add(fileId);
@@ -186,7 +194,7 @@ public class ResultService {
             durationMs = Math.max(0, Duration.between(startedAt, finishedAt).toMillis());
         }
         return new Attempt(a.number(), a.status(), a.sourceStatus(), startedAt, finishedAt, durationMs, failure, skip,
-                stdout, stderr, attachments, orEmpty(a.missingAttachments()));
+                stdout, stderr, attachments, missing);
     }
 
     private LogRef saveLog(ObjectId runId, String name, String text, int limit, List<String> savedFiles) {
