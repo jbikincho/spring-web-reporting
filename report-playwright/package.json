@@ -10,7 +10,7 @@
   "scripts": {
     "build": "tsc",
     "prepack": "npm run build",
-    "test": "npm run build && node --test test/"
+    "test": "npm run build && node --test test/run.test.js"
   },
   "peerDependencies": { "@playwright/test": ">=1.42.0" },
   "devDependencies": {
