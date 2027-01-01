@@ -1,0 +1,44 @@
+name: test-report
+
+services:
+  mongo:
+    image: mongo:8.0.40
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: root
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_ROOT_PASSWORD:?Copy .env.example to .env first}
+      REPORT_DB_PASSWORD: ${REPORT_DB_PASSWORD:?Copy .env.example to .env first}
+    volumes:
+      - mongo-data:/data/db
+      - ./docker/mongo-init.js:/docker-entrypoint-initdb.d/init.js:ro
+    ports:
+      # Only reachable from this computer.
+      - "127.0.0.1:${MONGO_PORT:-27017}:27017"
+    healthcheck:
+      # Uses TCP by address, so it stays unhealthy until the first-start setup is complete.
+      test: ["CMD-SHELL", "mongosh --quiet --host $$(hostname -i) --eval 'db.adminCommand(\"ping\").ok' | grep -q 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 12
+
+  report-server:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      SPRING_MONGODB_HOST: mongo
+      SPRING_MONGODB_USERNAME: report
+      SPRING_MONGODB_PASSWORD: ${REPORT_DB_PASSWORD:?Copy .env.example to .env first}
+    ports:
+      - "${REPORT_PORT:-8080}:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://localhost:8080/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 30s
+
+volumes:
+  mongo-data:

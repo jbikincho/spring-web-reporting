@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: report-server
+  # The user name and password come from the environment:
+  # SPRING_MONGODB_USERNAME and SPRING_MONGODB_PASSWORD.
+  mongodb:
+    host: localhost
+    port: 27017
+    database: reports
+  threads:
+    virtual:
+      enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      # Shows the state of each part, such as MongoDB, without connection details.
+      show-components: always
