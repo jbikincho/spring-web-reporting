@@ -5,6 +5,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -12,6 +14,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import io.github.reporting.server.ServerTest;
 import org.bson.Document;
 import org.bson.types.ObjectId;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -26,7 +29,14 @@ class RunTotalsIT {
     @Autowired
     MongoTemplate mongo;
 
+    /** One thread per task. Java's shared pool can be smaller than the number of writers, which never end by themselves. */
+    private final ExecutorService threads = Executors.newCachedThreadPool();
     private final String suite = "suite-" + UUID.randomUUID();
+
+    @AfterEach
+    void stopThreads() {
+        threads.shutdownNow();
+    }
 
     /** The API refuses results after the end, so they are written directly to keep the totals changing all the time. */
     @Test
@@ -39,14 +49,14 @@ class RunTotalsIT {
                 insertPassed(run.id());
                 saved.incrementAndGet();
             }
-        })).toList();
+        }, threads)).toList();
         try {
-            CompletableFuture.runAsync(() -> runs.finish(suite, run.runIndex(), null)).get(10, TimeUnit.SECONDS);
+            CompletableFuture.runAsync(() -> runs.finish(suite, run.runIndex(), null), threads).get(10, TimeUnit.SECONDS);
             var requests = List.of(1, 2, 3, 4).stream().map(r -> CompletableFuture.runAsync(() -> {
                 for (int i = 0; i < 25; i++) {
                     runs.refreshIfFinished(run.id());
                 }
-            })).toArray(CompletableFuture[]::new);
+            }, threads)).toArray(CompletableFuture[]::new);
             CompletableFuture.allOf(requests).get(20, TimeUnit.SECONDS);
         } finally {
             stop.set(true);
