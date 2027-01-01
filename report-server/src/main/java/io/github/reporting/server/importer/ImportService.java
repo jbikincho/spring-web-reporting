@@ -4,14 +4,18 @@ import java.io.ByteArrayInputStream;
 import java.io.EOFException;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.HexFormat;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.zip.ZipException;
 
@@ -30,6 +34,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
 /** Saves uploaded report files as a run, through the same services as the live results. */
@@ -55,66 +60,85 @@ class ImportService {
     record Options(StartRun run, ZoneId zone, boolean finish) {
     }
 
-    /** A file that looks like a report. One of the two contents is set. */
-    private record Source(UploadedFile file, byte[] bytes, XmlElement xml, tools.jackson.databind.JsonNode json) {
+    /** The content of a report file. One of the two is set. */
+    private record Content(XmlElement xml, JsonNode json) {
     }
 
-    Run add(String suite, UploadedFiles upload, Options options) throws IOException {
+    /**
+     * What is remembered about a report file after the first reading.
+     *
+     * @param classes the classes of a JUnit or TestNG file
+     */
+    private record Source(UploadedFile file, String sha256, Framework framework, Set<String> classes, String hostname,
+            Period period) {
+    }
+
+    /**
+     * Reads every file twice. The first time checks all of them and finds out when the tests ran, before a run is
+     * created. The second time saves them. Only one file is in memory at a time, because an upload can have gigabytes.
+     */
+    Run add(String suite, UploadedFiles upload, Options options) throws IOException, XMLStreamException {
+        var times = new Times(options.zone());
         var warnings = new ArrayList<>(upload.warnings());
-        var sources = readSources(upload.files(), warnings);
-        var reports = parse(sources, options.zone());
-        if (reports.isEmpty()) {
+        var sources = check(upload.files(), times, warnings);
+        if (sources.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "No test report was found in the upload"
                     + (warnings.isEmpty() ? "" : ". " + String.join(". ", warnings)));
         }
+        var testNgClasses = sources.stream().filter(s -> s.framework() == Framework.TESTNG)
+                .flatMap(s -> s.classes().stream()).collect(Collectors.toSet());
+        var reports = sources.stream().filter(s -> !repeats(s, testNgClasses)).toList();
 
-        var period = Period.of(reports);
+        var period = Period.of(reports.stream().map(Source::period).toList());
         var wanted = options.run();
-        var started = runs.start(suite, new StartRun(wanted.title(), wanted.externalKey(), framework(reports),
+        var run = runs.start(suite, new StartRun(wanted.title(), wanted.externalKey(), framework(reports),
                 wanted.startedAt() == null ? period.start() : wanted.startedAt(),
-                reports.stream().map(Report::hostname).filter(Objects::nonNull).findFirst().orElse(null),
-                null, wanted.meta()));
-        var run = started.run();
+                reports.stream().map(Source::hostname).filter(Objects::nonNull).findFirst().orElse(null),
+                null, wanted.meta())).run();
         if (run.finished()) {
             throw new RunFinishedException(run);
         }
 
-        for (var source : sources) {
-            store.addRawReport(run.id(), source.file().name(), source.file().contentType(), source.bytes());
-        }
-        for (var report : reports) {
-            store.addContainers(run.id(), report.containers());
-        }
-        var reportFiles = new HashSet<>(sources.stream().map(Source::file).toList());
+        var reportFiles = sources.stream().map(Source::file).collect(Collectors.toSet());
         var matcher = new FileMatcher(upload.files().stream().filter(f -> !reportFiles.contains(f)).toList());
-        addResults(run, reports, matcher, warnings);
+        var keys = new Report.Keys();
+        var counts = new Counts();
+        for (var source : sources) {
+            byte[] bytes = read(source.file());
+            store.addRawReport(run.id(), source.file().name(), source.file().contentType(), source.sha256(), bytes);
+            if (reports.contains(source)) {
+                var report = parse(content(source.file(), bytes), times, keys);
+                store.addContainers(run.id(), source.file().name(), source.sha256(), report.containers());
+                addResults(run, report, matcher, counts);
+            }
+        }
+        counts.addTo(warnings);
         store.addWarnings(run.id(), warnings);
         return options.finish() ? runs.finish(suite, run.runIndex(), period.end()) : runs.touch(suite, run.runIndex());
     }
 
     // --- reading
 
-    private List<Source> readSources(List<UploadedFile> files, List<String> warnings) throws IOException {
+    private List<Source> check(List<UploadedFile> files, Times times, List<String> warnings) throws IOException {
         var sources = new ArrayList<Source>();
+        var known = new HashSet<String>();
         for (var file : files) {
-            String name = file.name().toLowerCase();
-            boolean xml = name.endsWith(".xml");
-            if (!xml && !name.endsWith(".json")) {
+            if (!isXml(file) && !file.name().toLowerCase().endsWith(".json")) {
                 if (file.required()) {
                     warnings.add(file.name() + " is not a report: only XML, JSON and ZIP files can be imported");
                 }
                 continue;
             }
             try {
-                byte[] bytes;
-                try (var in = file.open()) {
-                    bytes = in.readAllBytes();
-                }
-                var source = xml ? new Source(file, bytes, XmlElement.parse(new ByteArrayInputStream(bytes)), null)
-                        : new Source(file, bytes, null, json.readTree(bytes));
-                if (isReport(source)) {
-                    sources.add(source);
-                } else if (!xml && source.json().isMissingNode()) {
+                byte[] bytes = read(file);
+                var content = content(file, bytes);
+                if (isReport(content)) {
+                    String sha256 = sha256(bytes);
+                    // The same file twice in one upload is a mistake, not two runs of its tests.
+                    if (known.add(file.name() + " " + sha256)) {
+                        sources.add(source(file, sha256, content, times));
+                    }
+                } else if (content.json() != null && content.json().isMissingNode()) {
                     warnings.add(file.name() + " could not be read: The file is empty");
                 } else if (file.required()) {
                     warnings.add(file.name() + " is not a JUnit, TestNG or Playwright report");
@@ -126,114 +150,143 @@ class ImportService {
         return sources;
     }
 
-    private static boolean isReport(Source source) {
-        return source.xml() != null ? JUnitXmlParser.accepts(source.xml()) || TestNgXmlParser.accepts(source.xml())
-                : source.json() != null && PlaywrightJsonParser.accepts(source.json());
+    private static Source source(UploadedFile file, String sha256, Content content, Times times) {
+        var report = parse(content, times, new Report.Keys());
+        var classes = content.xml() == null ? List.<String>of()
+                : TestNgXmlParser.accepts(content.xml()) ? TestNgXmlParser.classesIn(content.xml())
+                : JUnitXmlParser.classesIn(content.xml());
+        return new Source(file, sha256, report.framework(), Set.copyOf(classes), report.hostname(), Period.of(report));
     }
 
-    private static List<Report> parse(List<Source> sources, ZoneId zone) {
-        var times = new Times(zone);
-        var keys = new Report.Keys();
-        Set<String> testNgClasses = new HashSet<>();
-        sources.stream().map(Source::xml).filter(x -> x != null && TestNgXmlParser.accepts(x))
-                .forEach(x -> testNgClasses.addAll(TestNgXmlParser.classesIn(x)));
+    private static boolean isXml(UploadedFile file) {
+        return file.name().toLowerCase().endsWith(".xml");
+    }
 
-        var reports = new ArrayList<Report>();
-        for (var source : sources) {
-            if (source.json() != null) {
-                reports.add(new PlaywrightJsonParser(times, keys).parse(source.json()));
-            } else if (TestNgXmlParser.accepts(source.xml())) {
-                reports.add(new TestNgXmlParser(times, keys).parse(source.xml()));
-            } else if (!repeats(source.xml(), testNgClasses)) {
-                reports.add(new JUnitXmlParser(times, keys).parse(source.xml()));
-            }
+    private static byte[] read(UploadedFile file) throws IOException {
+        try (var in = file.open()) {
+            return in.readAllBytes();
         }
-        return reports;
+    }
+
+    private Content content(UploadedFile file, byte[] bytes) throws XMLStreamException {
+        return isXml(file) ? new Content(XmlElement.parse(new ByteArrayInputStream(bytes)), null)
+                : new Content(null, json.readTree(bytes));
+    }
+
+    private static boolean isReport(Content content) {
+        return content.xml() != null ? JUnitXmlParser.accepts(content.xml()) || TestNgXmlParser.accepts(content.xml())
+                : content.json() != null && PlaywrightJsonParser.accepts(content.json());
+    }
+
+    private static Report parse(Content content, Times times, Report.Keys keys) {
+        return content.json() != null ? new PlaywrightJsonParser(times, keys).parse(content.json())
+                : TestNgXmlParser.accepts(content.xml()) ? new TestNgXmlParser(times, keys).parse(content.xml())
+                : new JUnitXmlParser(times, keys).parse(content.xml());
     }
 
     /** Next to testng-results.xml, TestNG and Surefire write the same tests again as JUnit XML, with fewer details. */
-    private static boolean repeats(XmlElement junitXml, Set<String> testNgClasses) {
-        var classes = JUnitXmlParser.classesIn(junitXml);
-        return !testNgClasses.isEmpty() && testNgClasses.containsAll(classes);
+    private static boolean repeats(Source source, Set<String> testNgClasses) {
+        return source.framework() == Framework.JUNIT && !testNgClasses.isEmpty()
+                && testNgClasses.containsAll(source.classes());
     }
 
-    private static Framework framework(List<Report> reports) {
-        var frameworks = reports.stream().map(Report::framework).distinct().toList();
+    private static Framework framework(List<Source> reports) {
+        var frameworks = reports.stream().map(Source::framework).distinct().toList();
         return frameworks.size() == 1 ? frameworks.getFirst() : Framework.OTHER;
     }
 
-    /** When the tests ran, as far as the reports say it. */
-    private record Period(Instant start, Instant end) {
+    private static String sha256(byte[] bytes) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(bytes));
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("Every Java version has SHA-256", e);
+        }
+    }
 
-        static Period of(List<Report> reports) {
-            var containers = reports.stream().flatMap(r -> r.containers().stream()).toList();
-            var attempts = reports.stream().flatMap(r -> r.tests().stream()).flatMap(t -> t.attempts().stream())
+    /** When the tests ran, as far as the reports say it. */
+    private record Period(Instant start, Instant end, long durationMs) {
+
+        static Period of(Report report) {
+            var containers = report.containers();
+            var attempts = report.tests().stream().flatMap(t -> t.attempts().stream())
                     .map(Report.Attempt::result).toList();
-            long duration = containers.stream().map(NewContainer::durationMs).filter(Objects::nonNull)
-                    .mapToLong(Long::longValue).sum();
-            var start = Stream.concat(containers.stream().map(NewContainer::startedAt),
-                            attempts.stream().map(NewResult.NewAttempt::startedAt))
-                    .filter(Objects::nonNull).min(Instant::compareTo);
+            return new Period(
+                    Stream.concat(containers.stream().map(NewContainer::startedAt),
+                                    attempts.stream().map(NewResult.NewAttempt::startedAt))
+                            .filter(Objects::nonNull).min(Instant::compareTo).orElse(null),
+                    Stream.concat(containers.stream().map(c -> Times.end(c.startedAt(), c.durationMs())),
+                                    attempts.stream().map(NewResult.NewAttempt::finishedAt))
+                            .filter(Objects::nonNull).max(Instant::compareTo).orElse(null),
+                    containers.stream().map(NewContainer::durationMs).filter(Objects::nonNull)
+                            .mapToLong(Long::longValue).sum());
+        }
+
+        /** The whole run. Its start and end are always set. */
+        static Period of(List<Period> periods) {
+            long duration = periods.stream().mapToLong(Period::durationMs).sum();
+            var start = periods.stream().map(Period::start).filter(Objects::nonNull).min(Instant::compareTo);
             if (start.isEmpty()) {
                 // New versions of Surefire write no times at all.
                 var now = Instant.now();
-                return new Period(now.minusMillis(duration), now);
+                return new Period(now.minusMillis(duration), now, duration);
             }
-            var end = Stream.concat(containers.stream().map(c -> Times.end(c.startedAt(), c.durationMs())),
-                            attempts.stream().map(NewResult.NewAttempt::finishedAt))
-                    .filter(Objects::nonNull).max(Instant::compareTo);
-            return new Period(start.get(), end.orElseGet(() -> start.get().plusMillis(duration)));
+            var end = periods.stream().map(Period::end).filter(Objects::nonNull).max(Instant::compareTo);
+            return new Period(start.get(), end.orElseGet(() -> start.get().plusMillis(duration)), duration);
         }
     }
 
     // --- saving
 
-    private void addResults(Run run, List<Report> reports, FileMatcher matcher, List<String> warnings) {
-        int alreadyKnown = 0;
-        int tooLarge = 0;
-        for (var report : reports) {
-            for (var test : report.tests()) {
-                var description = test.description();
-                var attempts = test.attempts();
-                var named = matcher.namedLike(description.className(), description.methodName());
-                for (int i = 0; i < attempts.size(); i++) {
-                    var attempt = attempts.get(i);
-                    var mentioned = matcher.mentioned(attempt.mentioned());
-                    var found = new LinkedHashSet<>(mentioned.files());
-                    int number = i + 1;
-                    named.stream().filter(f -> FileMatcher.attemptOf(f, attempts.size()) == number)
-                            .forEach(found::add);
+    private static final class Counts {
+        private int alreadyKnown;
+        private int tooLarge;
 
-                    var files = new ArrayList<ResultService.Upload>(attempt.included());
-                    var missing = new ArrayList<>(mentioned.missing());
-                    for (var file : found) {
-                        String problem = problemOf(file);
-                        if (problem == null) {
-                            files.add(file);
-                        } else {
-                            missing.add(file.name() + " (" + problem + ")");
-                        }
-                    }
-                    var request = description.withAttempt(attempt.result().withMissing(missing));
-                    try {
-                        if (!results.add(run.suiteName(), run.runIndex(), request, files).stored()) {
-                            alreadyKnown++;
-                        }
-                    } catch (ResponseStatusException e) {
-                        // One strange test must not stop all others.
-                        if (e.getStatusCode() != HttpStatus.CONTENT_TOO_LARGE) {
-                            throw e;
-                        }
-                        tooLarge++;
-                    }
-                }
+        void addTo(List<String> warnings) {
+            if (alreadyKnown > 0) {
+                warnings.add(alreadyKnown + " results were already in the run and are ignored");
+            }
+            if (tooLarge > 0) {
+                warnings.add(tooLarge + " results are too large and were left out");
             }
         }
-        if (alreadyKnown > 0) {
-            warnings.add(alreadyKnown + " results were already in the run and are ignored");
-        }
-        if (tooLarge > 0) {
-            warnings.add(tooLarge + " results are too large and were left out");
+    }
+
+    private void addResults(Run run, Report report, FileMatcher matcher, Counts counts) {
+        for (var test : report.tests()) {
+            var description = test.description();
+            var attempts = test.attempts();
+            var named = matcher.namedLike(description.className(), description.methodName());
+            for (int i = 0; i < attempts.size(); i++) {
+                var attempt = attempts.get(i);
+                var mentioned = matcher.mentioned(attempt.mentioned());
+                var found = new LinkedHashSet<>(mentioned.files());
+                int number = i + 1;
+                named.stream().filter(f -> FileMatcher.attemptOf(f, attempts.size()) == number)
+                        .forEach(found::add);
+
+                var files = new ArrayList<ResultService.Upload>(attempt.included());
+                var missing = new ArrayList<>(mentioned.missing());
+                for (var file : found) {
+                    String problem = problemOf(file);
+                    if (problem == null) {
+                        files.add(file);
+                    } else {
+                        missing.add(file.name() + " (" + problem + ")");
+                    }
+                }
+                var request = description.withAttempt(attempt.result().withMissing(missing));
+                try {
+                    if (!results.add(run.suiteName(), run.runIndex(), request, files).stored()) {
+                        counts.alreadyKnown++;
+                    }
+                } catch (ResponseStatusException e) {
+                    // One strange test must not stop all others.
+                    if (e.getStatusCode() != HttpStatus.CONTENT_TOO_LARGE) {
+                        throw e;
+                    }
+                    counts.tooLarge++;
+                }
+            }
         }
     }
 

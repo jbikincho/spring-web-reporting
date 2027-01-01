@@ -122,7 +122,7 @@ A new run takes its index with an atomic `findOneAndUpdate` and `$inc`, so two r
   "expectedTests": 20,
   "meta": [{ "name": "Branch", "value": "main" }],
   "totals": { "total": 9, "running": 0, "passed": 6, "failed": 2, "errors": 0, "skipped": 1, "flaky": 1, "configFailed": 0 },
-  "rawReports": [{ "name": "TEST-com.northwind.ui.CheckoutTest.xml", "fileId": "ObjectId" }],
+  "rawReports": [{ "name": "TEST-com.northwind.ui.CheckoutTest.xml", "fileId": "ObjectId", "sha256": "9f2c..." }],
   "warnings": []
 }
 ```
@@ -332,6 +332,10 @@ curl -H "X-Api-Key: $REPORT_KEY" \
 
 ZIP files are opened on the server, because a request can have only 50 parts. The format is recognised from the file content. One import creates one finished run. CI jobs split into parts send the same `externalKey` with `finish=false`, then call finish once. A file that cannot be read is listed in the run's `warnings`, and the rest is imported. If no file can be read, the request gets `400` and no run is created.
 
+Every file is read twice, and only one is in memory at a time. The first reading checks all files and finds out when the tests ran. The second one saves them.
+
+An import with an `externalKey` can be repeated while the run is not finished, for example when the answer was lost. Results are recognised by their key, report files by name and content, and class-level data by its file and position, so nothing is stored twice.
+
 What the real files showed:
 
 - Next to `testng-results.xml`, TestNG and Surefire write the same tests again as JUnit XML. These files are skipped when `testng-results.xml` is in the upload.
@@ -412,6 +416,7 @@ report-js declares the MIT licence in `package.json` but has no licence file. We
 - **Sending and deleting** need an API key in `X-Api-Key`, so nobody can change or remove results by accident. This is one setting in the test project, not a user login, and can be switched off in the configuration. The server gets its keys from the environment, like the database password.
 - **XML parsing** has DTDs and external entities disabled, because uploaded XML could otherwise read server files.
 - **ZIP files** are limited to 20,000 files, 50 MB per file and 2 GB in total after unpacking.
+- **Report files** are limited to 1 million XML elements or 5 million JSON tokens, because a file with many tiny values needs far more memory than its size.
 - **Pages** send a Content Security Policy that allows only the server's own scripts, so text from a test can never run as code.
 - **Uploaded files**: only PNG, JPEG, GIF and WebP are shown in the page. Everything else, including SVG and HTML, is sent as a download, because it can contain scripts.
 - **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on (`REPORT_ACCEPT_VIDEOS`, `REPORT_ACCEPT_TRACES`). Otherwise the result names them as missing.

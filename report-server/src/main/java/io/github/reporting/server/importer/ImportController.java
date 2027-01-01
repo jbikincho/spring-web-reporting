@@ -8,6 +8,8 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.xml.stream.XMLStreamException;
+
 import io.github.reporting.server.SuiteName;
 import io.github.reporting.server.run.Framework;
 import io.github.reporting.server.run.NameValue;
@@ -55,7 +57,7 @@ class ImportController {
             @RequestParam(required = false) String timezone,
             @RequestParam(required = false) Instant startedAt,
             @RequestParam(defaultValue = "true") boolean finish,
-            MultipartHttpServletRequest request) throws IOException {
+            MultipartHttpServletRequest request) throws IOException, XMLStreamException {
         // Read from the request, because Spring would split a value at its commas.
         var meta = new ArrayList<NameValue>();
         String[] values = request.getParameterValues("meta");

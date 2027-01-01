@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
@@ -73,14 +74,16 @@ final class PlaywrightJsonParser {
         }
         for (var group : suite.path("suites")) {
             var inner = new ArrayList<>(titles);
-            inner.add(text(group, "title"));
+            if (text(group, "title") != null) {
+                inner.add(text(group, "title"));
+            }
             addSuite(group, inner);
         }
     }
 
     private Report.Test test(JsonNode spec, JsonNode test, List<String> titles) {
-        String file = text(spec, "file");
-        String title = text(spec, "title");
+        String file = Objects.requireNonNullElse(text(spec, "file"), "Unknown file");
+        String title = Objects.requireNonNullElse(text(spec, "title"), "Test without a name");
         String project = text(test, "projectName");
         var path = new ArrayList<>(titles);
         path.add(title);

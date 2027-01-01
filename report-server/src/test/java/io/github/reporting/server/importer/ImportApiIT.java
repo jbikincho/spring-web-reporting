@@ -9,22 +9,28 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Executors;
 import java.util.stream.Stream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
 import com.jayway.jsonpath.JsonPath;
 import io.github.reporting.server.ServerTest;
+import io.github.reporting.server.run.Run;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
@@ -37,6 +43,9 @@ class ImportApiIT {
 
     @Autowired
     MockMvc mvc;
+
+    @Autowired
+    MongoTemplate mongo;
 
     private final String suite = "suite-" + UUID.randomUUID();
 
@@ -205,6 +214,7 @@ class ImportApiIT {
     @ValueSource(strings = {
             "{'config':{},'suites':[{}]}",
             "{'config':{},'suites':[1,null,'x']}",
+            "{'config':{},'suites':[{'specs':[{'title':'x','tests':[{'results':[{'status':'passed'}]}]}]}]}",
             "{'config':{},'suites':[{'specs':[{'tests':[{'annotations':[{}],'results':[{}]}]}]}]}",
             "{'config':{},'suites':[{'specs':[{'tags':[null,{},1],'tests':[{'results':[{'status':'failed','errors':[{}],"
                     + "'steps':[{}],'attachments':[{},{'body':'%'}]}]}]}]}],'errors':[{}]}"})
@@ -250,8 +260,57 @@ class ImportApiIT {
 
         String run = read("/runs/1");
         assertThat(run).contains("\"finished\":true", "results were already in the run and are ignored");
+        // TEST-shop.CartTest.xml was in both imports.
+        assertThat(JsonPath.<List<String>>read(run, "$.rawReports[*].name"))
+                .containsExactly("TEST-shop.CartTest.xml", "TEST-shop.DisabledClassTest.xml");
+        assertThat(JsonPath.<List<String>>read(read("/runs/1/containers"), "$[*].name"))
+                .containsExactlyInAnyOrder("shop.CartTest", "shop.DisabledClassTest");
         assertTotals(run, Map.of("total", 14, "passed", 7, "failed", 3, "skipped", 4));
         assertThat(send(shared, report("surefire/TEST-shop.CrashTest.xml")).getStatus()).isEqualTo(409);
+    }
+
+    /** A client that got no answer sends everything again, maybe while the first request is still running. */
+    @Test
+    void sameImportAtTheSameTime() throws Exception {
+        var shared = Map.of("externalKey", "build-8", "finish", "false");
+        try (var clients = Executors.newFixedThreadPool(4)) {
+            var requests = clients.invokeAll(Collections.nCopies(8, () -> send(shared,
+                    report("gradle/TEST-shop.CartTest.xml"), report("gradle/TEST-shop.CrashTest.xml")).getStatus()));
+            for (var request : requests) {
+                assertThat(request.get()).isEqualTo(201);
+            }
+        }
+
+        // Requests that start a run at the same time can skip a number.
+        String run = read("/runs/latest");
+        assertThat(JsonPath.<List<String>>read(run, "$.rawReports[*].name"))
+                .containsExactlyInAnyOrder("TEST-shop.CartTest.xml", "TEST-shop.CrashTest.xml");
+        assertThat(JsonPath.<List<String>>read(read("/runs/" + JsonPath.<Integer>read(run, "$.runIndex") + "/containers"), "$[*].name"))
+                .containsExactly("shop.CartTest", "shop.CrashTest");
+        // No file is left behind: the two reports, and nothing for the short logs.
+        var runId = mongo.findOne(Query.query(Criteria.where("suiteName").is(suite)), Run.class).id();
+        assertThat(mongo.count(Query.query(Criteria.where("metadata.runId").is(runId)), "files.files")).isEqualTo(2);
+    }
+
+    @Test
+    void sameFileTwiceInOneUpload() throws Exception {
+        String run = imported(Map.of(), report("gradle/TEST-shop.CrashTest.xml"), report("gradle/TEST-shop.CrashTest.xml"));
+
+        assertThat(JsonPath.<List<Object>>read(run, "$.rawReports")).hasSize(1);
+        // The file has two tests.
+        assertTotals(run, Map.of("total", 2));
+    }
+
+    /** Small files can need a lot of memory. */
+    @Test
+    void filesWithTooManyElementsAreNotRead() throws Exception {
+        var response = send(Map.of(), new MockMultipartFile("results", "many.zip", null, zip(Map.of(
+                "many.xml", ("<testsuite>" + "<a/>".repeat(1_000_001) + "</testsuite>").getBytes(),
+                "many.json", ("{\"config\":{},\"suites\":[" + "1,".repeat(5_000_001) + "1]}").getBytes()))));
+
+        assertThat(response.getStatus()).isEqualTo(400);
+        assertThat(response.getContentAsString()).contains("many.xml could not be read: The file has more than 1000000",
+                "many.json could not be read");
     }
 
     @Test

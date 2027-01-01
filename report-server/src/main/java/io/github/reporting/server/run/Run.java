@@ -28,7 +28,7 @@ public record Run(
         Integer expectedTests,
         List<NameValue> meta,
         Totals totals,
-        List<Attachment> rawReports,
+        List<RawReport> rawReports,
         List<String> warnings) {
 
     /** Live runs, and runs from before the import existed, have neither reports nor warnings. */

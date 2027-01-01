@@ -71,7 +71,7 @@ final class FileMatcher {
 
     /** Images named like the test, for example "CartTest_pays.png", "shop.CartTest.pays-1.png" or "CartTest/pays.png". */
     List<UploadedFile> namedLike(String className, String methodName) {
-        if (methodName == null || methodName.isBlank() || images.isEmpty()) {
+        if (className == null || methodName == null || methodName.isBlank() || images.isEmpty()) {
             return List.of();
         }
         String method = lower(methodName);

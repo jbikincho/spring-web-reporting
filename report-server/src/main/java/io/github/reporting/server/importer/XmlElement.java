@@ -16,6 +16,9 @@ import javax.xml.stream.XMLStreamReader;
 /** An element of an uploaded report. Names are local names, without a namespace. */
 final class XmlElement {
 
+    /** Each element needs about 200 bytes of memory, so a file of 50 MB could otherwise need several gigabytes. */
+    static final int MAX_ELEMENTS = 1_000_000;
+
     private static final XMLInputFactory FACTORY = XMLInputFactory.newDefaultFactory();
 
     static {
@@ -49,9 +52,13 @@ final class XmlElement {
         try {
             var open = new ArrayDeque<XmlElement>();
             XmlElement root = null;
+            int elements = 0;
             while (reader.hasNext()) {
                 switch (reader.next()) {
                     case XMLStreamConstants.START_ELEMENT -> {
+                        if (++elements > MAX_ELEMENTS) {
+                            throw new XMLStreamException("The file has more than " + MAX_ELEMENTS + " elements");
+                        }
                         var element = new XmlElement(reader);
                         if (root == null) {
                             root = element;

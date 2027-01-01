@@ -191,7 +191,7 @@ Gradle writes its reports to `build/test-results/test`. For Playwright, set `rep
 | `title`, `meta` | Title and details of the run. Repeat `meta` for several details. |
 | `timezone` | For reports whose times have no zone, which is usual for Maven |
 | `startedAt` | Start of the run, such as `2026-10-07T19:00:00Z`. Needed when the report has no times, as in new versions of Surefire. Otherwise the time of the import is used. |
-| `externalKey`, `finish` | To import several parts into one run, send the same key with `finish=false`, then finish the run as shown above |
+| `externalKey`, `finish` | With a key, an import can be sent again if the answer was lost, as long as the run is not finished. To import several parts into one run, send the same key with `finish=false`, then finish the run as shown above |
 
 **Screenshots** are found by `[[ATTACHMENT|path]]` in the output, a test property or a logged path named `screenshot`, or a file name such as `CheckoutTest_payWithExpiredCard.png`.
 

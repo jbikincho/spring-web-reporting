@@ -132,7 +132,7 @@ public class RunQueries {
 
     /** Class-level data of an imported run, in order of time. */
     public List<RunContainer> containers(Run run) {
-        return mongo.find(query(where("runId").is(run.id())).with(Sort.by("startedAt", "_id")), RunContainer.class);
+        return mongo.find(query(where("runId").is(run.id())).with(Sort.by("startedAt", "name", "_id")), RunContainer.class);
     }
 
     /** One result with the text of its logs. */
