@@ -9,6 +9,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 
+import org.bson.Document;
 import org.bson.types.ObjectId;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -23,6 +24,9 @@ import org.springframework.stereotype.Service;
 public class RunService {
 
     private static final FindAndModifyOptions RETURN_NEW = FindAndModifyOptions.options().returnNew(true);
+
+    /** Exists only in the database, to order the updates of the totals. */
+    private static final String TOTALS_VERSION = "totalsVersion";
 
     private final MongoTemplate mongo;
     private final TotalsCalculator totals;
@@ -91,22 +95,20 @@ public class RunService {
     }
 
     /**
-     * Includes results that were being saved at the moment the run was finished. Several requests can do this at once
-     * and overwrite each other with older totals, so each one checks again after writing until the totals are right.
+     * Includes results that were being saved at the moment the run was finished. Several requests can do this at once.
+     * Each one takes a number before it counts, and saves its totals only if nobody took a later number. The request
+     * with the last number counts after all others have saved their results, so its totals are complete, and no request
+     * has to repeat anything.
      */
     void refreshIfFinished(ObjectId runId) {
-        while (true) {
-            var run = mongo.findById(runId, Run.class);
-            if (run == null || !run.finished()) {
-                return;
-            }
-            var current = totals.calculate(runId);
-            if (current.equals(run.totals())) {
-                return;
-            }
-            mongo.updateFirst(query(where("_id").is(runId)),
-                    new Update().set("totals", current).set("outcome", current.outcome()), Run.class);
+        var run = mongo.findAndModify(query(where("_id").is(runId).and("finished").is(true)),
+                new Update().inc(TOTALS_VERSION, 1), RETURN_NEW, Document.class, mongo.getCollectionName(Run.class));
+        if (run == null) {
+            return;
         }
+        var current = totals.calculate(runId);
+        mongo.updateFirst(query(where("_id").is(runId).and(TOTALS_VERSION).is(run.get(TOTALS_VERSION))),
+                new Update().set("totals", current).set("outcome", current.outcome()), Run.class);
     }
 
     private Run get(String suiteName, long runIndex) {

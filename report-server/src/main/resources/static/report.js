@@ -81,6 +81,7 @@
 
     let filter = 'all';
     let openedFailures = 0;
+    let finished = document.body.dataset.finished === 'true';
 
     const rows = () => $$('.test', results);
     const detailOf = (li) => $('.test-detail', li);
@@ -193,7 +194,8 @@
       });
       $$('.cls', results).forEach((section) => { section.hidden = !$('.test:not([hidden])', section); });
       $$('.cell', strip).forEach((cell) => { cell.classList.toggle('dim', hidden.has(cell.getAttribute('href'))); });
-      empty.textContent = rows().length ? 'No tests match this filter.' : 'There are no results yet.';
+      empty.textContent = rows().length ? 'No tests match this filter.'
+        : finished ? 'This run has no results.' : 'There are no results yet.';
       empty.hidden = rows().length > hidden.size;
     }
 
@@ -251,7 +253,6 @@
     function startUpdates() {
       let since = document.body.dataset.since;
       let summary = null;
-      let sawFinished = false;
       poll(2000, async () => {
         try {
           const page = await fetchPage(`${path}/updates?since=${encodeURIComponent(since)}`);
@@ -267,8 +268,9 @@
           since = page.body.dataset.since;
           $('#connection').hidden = true;
           // One more round after the end, for results that were being saved at that moment.
-          const done = sawFinished;
-          sawFinished = page.body.dataset.finished === 'true';
+          const done = finished;
+          finished = page.body.dataset.finished === 'true';
+          if (finished) applyFilter();
           return !done;
         } catch (e) {
           $('#connection').hidden = false;
@@ -318,7 +320,7 @@
     refresh();
     rows().forEach(openFailure);
     if (location.hash) jumpTo(location.hash.slice(1));
-    if (document.body.dataset.finished !== 'true') startUpdates();
+    if (!finished) startUpdates();
   }
 
   if (document.body.dataset.page === 'report') startReport();

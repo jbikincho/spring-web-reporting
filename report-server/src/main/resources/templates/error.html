@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Not available')}"></head>
+<body>
+<main class="wrap problem">
+  <h1>This page is not available</h1>
+  <p th:text="${status == 404} ? 'There is no page at this address' : 'Something went wrong. Please try again later'"></p>
+  <p><a th:href="@{/}">All suites</a></p>
+</main>
+</body>
+</html>
