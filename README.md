@@ -4,7 +4,7 @@ Stores test results from JUnit, TestNG and Playwright in MongoDB and serves them
 
 **To connect a test project, see the [guide](docs/GUIDE.md).**
 
-Current state: steps 1 to 4 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit tests report live, with Selenium or Playwright for Java if needed. TestNG and Playwright for TypeScript come next.
+Current state: steps 1 to 5 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit and TestNG tests report live, with Selenium or Playwright for Java if needed. Playwright for TypeScript comes next.
 
 ## Start with Docker
 
@@ -75,7 +75,7 @@ All requests are listed in the [design](docs/DESIGN.md#8-rest-api).
 
 ## Build and test
 
-You need JDK 25 or newer, and Docker running, because the integration tests start a real MongoDB. They also open the pages in Chromium, which is downloaded on the first run, and run small Maven projects that report to the server.
+You need JDK 25 or newer, and Docker running, because the integration tests start a real MongoDB. They also open the pages in Chromium, which is downloaded on the first run, and run small Maven and Gradle projects that report to the server. The first run downloads Gradle, and also Chrome if it is not installed.
 
 ```bash
 ./mvnw verify

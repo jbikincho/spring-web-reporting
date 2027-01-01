@@ -69,7 +69,7 @@ public final class Screenshots {
                     if (!field.getType().isPrimitive()) {
                         try {
                             field.setAccessible(true);
-                            addBrowser(field.get(candidate), found, ordered);
+                            addBrowser(unwrap(field.get(candidate)), found, ordered);
                         } catch (IllegalAccessException | RuntimeException e) {
                             // A field that cannot be read is not the browser we look for.
                         }
@@ -78,6 +78,14 @@ public final class Screenshots {
             }
         }
         return ordered;
+    }
+
+    /**
+     * Parallel tests often keep the browser in a ThreadLocal. One with an initial value is left alone, because reading
+     * it could start a new browser.
+     */
+    private static Object unwrap(Object value) {
+        return value != null && value.getClass() == ThreadLocal.class ? ((ThreadLocal<?>) value).get() : value;
     }
 
     private static void addBrowser(Object value, Map<Object, Object> found, List<Object> ordered) {

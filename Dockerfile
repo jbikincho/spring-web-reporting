@@ -6,6 +6,7 @@ COPY report-server/pom.xml report-server/
 # The other modules are not built here, but Maven wants to see them.
 COPY report-client/pom.xml report-client/
 COPY report-junit/pom.xml report-junit/
+COPY report-testng/pom.xml report-testng/
 COPY e2e-tests/pom.xml e2e-tests/
 RUN ./mvnw -B -q -pl report-server dependency:go-offline
 COPY report-server/src report-server/src

@@ -1,0 +1,13 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!-- The same test twice. The listener is named here as well, which must not report anything twice. -->
+<suite name="Nightly">
+  <listeners>
+    <listener class-name="io.github.reporting.testng.ReportListener"/>
+  </listeners>
+  <test name="Chrome">
+    <classes><class name="shop.CartTest"><methods><include name="addsItem"/></methods></class></classes>
+  </test>
+  <test name="Firefox">
+    <classes><class name="shop.CartTest"><methods><include name="addsItem"/></methods></class></classes>
+  </test>
+</suite>
