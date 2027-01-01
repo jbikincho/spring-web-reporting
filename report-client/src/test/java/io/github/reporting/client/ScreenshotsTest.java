@@ -49,4 +49,22 @@ class ScreenshotsTest {
 
         assertThat(Screenshots.take("id")).isEmpty();
     }
+
+    @Test
+    void browserInAThreadLocalIsFoundButNeverCreated() {
+        class ParallelTest {
+            @SuppressWarnings("unused")
+            final ThreadLocal<Object> driver = new ThreadLocal<>();
+            @SuppressWarnings("unused")
+            final ThreadLocal<Object> lazy = ThreadLocal.withInitial(() -> {
+                throw new AssertionError("A new browser was started");
+            });
+        }
+        var test = new ParallelTest();
+        test.driver.set(new BaseTest().driver);
+
+        Screenshots.capture("id", "a", List.of(test));
+
+        assertThat(Screenshots.take("id")).hasSize(1);
+    }
 }

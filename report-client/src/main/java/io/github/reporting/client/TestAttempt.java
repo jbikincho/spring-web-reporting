@@ -59,6 +59,24 @@ public final class TestAttempt {
         return test("tags", new ArrayList<>(tags));
     }
 
+    public TestAttempt description(String text) {
+        return test("description", text);
+    }
+
+    /** @param values in order. A null entry is a null parameter. */
+    public TestAttempt parameters(List<String> values) {
+        return test("parameters", new ArrayList<>(values));
+    }
+
+    public TestAttempt dependsOn(Collection<String> methods, Collection<String> groups) {
+        test("dependsOnMethods", new ArrayList<>(methods));
+        return test("dependsOnGroups", new ArrayList<>(groups));
+    }
+
+    public TestAttempt dataProvider(String name) {
+        return test("dataProvider", name);
+    }
+
     /** For methods that prepare or clean up, such as {@code @BeforeAll}. They are not counted as tests. */
     public TestAttempt configMethod() {
         return test("configMethod", true);

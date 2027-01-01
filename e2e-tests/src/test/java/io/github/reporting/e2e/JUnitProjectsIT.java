@@ -2,78 +2,21 @@ package io.github.reporting.e2e;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
-import java.io.IOException;
-import java.net.ServerSocket;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
-import java.util.TreeMap;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 import com.jayway.jsonpath.JsonPath;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
-import org.testcontainers.mongodb.MongoDBContainer;
 
-/** Real Maven projects report to the packaged server. */
-class JUnitProjectsIT {
+/** JUnit projects. */
+class JUnitProjectsIT extends RealProjects {
 
-    private static final Path ROOT = Path.of("..").toAbsolutePath().normalize();
-    private static final String JAVA = ProcessHandle.current().info().command().orElseThrow();
-    private static final String KEY = "e2e-key";
-
-    private static final MongoDBContainer MONGO = new MongoDBContainer("mongo:8.0.40");
-    private static final HttpClient HTTP = HttpClient.newHttpClient();
-    private static Process server;
-    private static String url;
-
-    @TempDir
-    Path work;
-
-    private final String suite = "suite-" + UUID.randomUUID();
-
-    @BeforeAll
-    static void startServer() throws Exception {
-        MONGO.start();
-        url = "http://localhost:" + freePort();
-        var builder = new ProcessBuilder(JAVA, "-jar", ROOT.resolve("report-server/target/report-server.jar").toString(),
-                "--server.port=" + URI.create(url).getPort(), "--report.api-keys=" + KEY,
-                "--spring.mongodb.uri=" + MONGO.getReplicaSetUrl("reports"))
-                .redirectErrorStream(true).redirectOutput(Path.of("target/server.log").toFile());
-        server = builder.start();
-        for (int i = 0; i < 120; i++) {
-            try {
-                if (get("/actuator/health").statusCode() == 200) {
-                    return;
-                }
-            } catch (IOException e) {
-                // Not listening yet.
-            }
-            Thread.sleep(500);
-        }
-        throw new IllegalStateException("The server did not start, see target/server.log");
-    }
-
-    @AfterAll
-    static void stopServer() throws Exception {
-        if (server != null) {
-            server.destroy();
-            server.waitFor(20, TimeUnit.SECONDS);
-        }
-        MONGO.stop();
+    JUnitProjectsIT() {
+        super("report-junit");
     }
 
     @ParameterizedTest(name = "JUnit {0}, Surefire {1}")
@@ -182,107 +125,12 @@ class JUnitProjectsIT {
         maven("playwright", reporting(), "-Djunit.version=" + junit);
 
         assertTotals(read("/runs/1"), Map.of("total", 11, "passed", 2, "failed", 9));
-        String results = read("/runs/1/results");
-        var screenshots = new TreeMap<String, Integer>();
-        for (String id : JsonPath.<List<String>>read(results, "$[*].id")) {
-            String result = read("/runs/1/results/" + id);
-            List<String> files = JsonPath.read(result, "$.attempts[0].attachments[*].fileId");
-            screenshots.put(JsonPath.read(result, "$.displayName"), files.size());
-            for (String file : files) {
-                byte[] image = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/files/" + file)).build(),
-                        HttpResponse.BodyHandlers.ofByteArray()).body();
-                assertThat(image).startsWith(0x89, 'P', 'N', 'G').hasSizeGreaterThan(1000);
-            }
-        }
-        var byTest = new TreeMap<String, Integer>();
-        screenshots.forEach((name, count) -> byTest.put(name.replaceAll("\\(.*\\[", " [").replaceAll("].*|\\(.*", ""), count));
-        assertThat(byTest).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
+        assertThat(screenshots(name -> name.replaceAll("\\(.*\\[", " [").replaceAll("].*|\\(.*", ""))).containsExactlyInAnyOrderEntriesOf(Map.ofEntries(
                 Map.entry("headingIsShown", 0), Map.entry("paymentIsAccepted", 1), Map.entry("cartIsEmpty", 1),
                 // @BeforeEach fails
                 Map.entry("afterLogin", 1), Map.entry("payAfterLogin [1", 1), Map.entry("payAfterLogin [2", 1),
                 // @AfterEach fails. When the test failed before, its own screenshot is enough.
                 Map.entry("onlyCleanupFails", 1), Map.entry("testAndCleanupFail", 1),
                 Map.entry("heading [1", 0), Map.entry("heading [2", 1), Map.entry("twoBrowsers", 2)));
-    }
-
-    // --- helpers
-
-    private List<String> reporting() {
-        return List.of("-Dreport.url=" + url, "-Dreport.suite=" + suite);
-    }
-
-    /** Runs the tests of a project and returns the output of Maven. */
-    private String maven(String project, List<String> reporting, String... options) throws Exception {
-        Path copy = work.resolve(project + "-" + UUID.randomUUID());
-        try (var files = Files.walk(ROOT.resolve("e2e-tests/projects/" + project))) {
-            for (Path file : files.filter(Files::isRegularFile).toList()) {
-                Path target = copy.resolve(ROOT.resolve("e2e-tests/projects/" + project).relativize(file));
-                Files.createDirectories(target.getParent());
-                Files.copy(file, target);
-            }
-        }
-        Path client = jar("report-client");
-        Path junit = jar("report-junit");
-        var command = new ArrayList<>(List.of(ROOT.resolve("mvnw").toString(), "-B", "test",
-                "-Dreporter.classpath=" + client + "," + junit, "-Dreporter.junit=" + junit));
-        command.addAll(reporting);
-        command.addAll(List.of(options));
-        Path log = copy.resolve("maven.log");
-        var builder = new ProcessBuilder(command).directory(copy.toFile()).redirectErrorStream(true)
-                .redirectOutput(log.toFile());
-        builder.environment().put("REPORT_API_KEY", KEY);
-        builder.environment().put("JAVA_HOME", System.getProperty("java.home"));
-        var process = builder.start();
-        if (!process.waitFor(5, TimeUnit.MINUTES)) {
-            process.destroyForcibly();
-        }
-        String output = Files.readString(log);
-        assertThat(output).as("the tests were started").contains("T E S T S");
-        return output;
-    }
-
-    private static Path jar(String module) throws IOException {
-        try (var files = Files.list(ROOT.resolve(module + "/target"))) {
-            return files.filter(f -> f.getFileName().toString().matches(module + "-[0-9].*\\.jar")).findFirst()
-                    .orElseThrow(() -> new IllegalStateException("Run this with \"mvnw verify\" from the main folder"));
-        }
-    }
-
-    private static String summary(String output) {
-        return output.lines().filter(line -> line.matches("\\[ERROR] Tests run: \\d+, .*\\d+")).reduce((a, b) -> b)
-                .orElseThrow();
-    }
-
-    private static int freePort() throws IOException {
-        try (var socket = new ServerSocket(0)) {
-            return socket.getLocalPort();
-        }
-    }
-
-    private static HttpResponse<String> get(String path) throws IOException, InterruptedException {
-        return HTTP.send(HttpRequest.newBuilder(URI.create(url + path)).build(), HttpResponse.BodyHandlers.ofString());
-    }
-
-    private String read(String path) throws Exception {
-        var response = get("/api/v1/suites/" + suite + path);
-        assertThat(response.statusCode()).as(path + " " + response.body()).isEqualTo(200);
-        return response.body();
-    }
-
-    private void post(String path) throws Exception {
-        var response = HTTP.send(HttpRequest.newBuilder(URI.create(url + "/api/v1/suites/" + suite + path))
-                .header("X-Api-Key", KEY).POST(HttpRequest.BodyPublishers.noBody()).build(),
-                HttpResponse.BodyHandlers.ofString());
-        assertThat(response.statusCode()).isEqualTo(200);
-    }
-
-    private String result(String results, String method) throws Exception {
-        List<String> ids = JsonPath.read(results, "$[?(@.methodName == '" + method + "')].id");
-        assertThat(ids).as(method).hasSize(1);
-        return read("/runs/1/results/" + ids.getFirst());
-    }
-
-    private static void assertTotals(String run, Map<String, Integer> expected) {
-        assertThat(JsonPath.<Map<String, Integer>>read(run, "$.totals")).containsAllEntriesOf(expected);
     }
 }

@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+
+  <parent>
+    <groupId>io.github.reporting</groupId>
+    <artifactId>spring-web-reporting</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+  </parent>
+
+  <artifactId>report-testng</artifactId>
+  <name>Test report listener for TestNG</name>
+
+  <properties>
+    <!-- Runs inside other projects' tests, which may use an older Java. -->
+    <java.version>11</java.version>
+    <maven.compiler.testRelease>25</maven.compiler.testRelease>
+    <!-- The oldest supported version. The project under test brings its own, 7.5 or newer. -->
+    <oldest-testng.version>7.5.1</oldest-testng.version>
+  </properties>
+
+  <dependencies>
+    <dependency>
+      <groupId>io.github.reporting</groupId>
+      <artifactId>report-client</artifactId>
+      <version>${project.version}</version>
+    </dependency>
+    <dependency>
+      <groupId>org.testng</groupId>
+      <artifactId>testng</artifactId>
+      <version>${oldest-testng.version}</version>
+      <scope>provided</scope>
+    </dependency>
+  </dependencies>
+</project>

@@ -1,10 +1,5 @@
 package io.github.reporting.junit;
 
-import java.io.IOException;
-import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
-import java.nio.file.Path;
-import java.nio.file.Paths;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,11 +8,9 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
-import io.github.reporting.client.Attachment;
+import io.github.reporting.client.MentionedFiles;
 import io.github.reporting.client.ReportSettings;
 import io.github.reporting.client.RunReporter;
 import io.github.reporting.client.Screenshots;
@@ -44,8 +37,8 @@ public class ReportListener implements TestExecutionListener {
     /** One per process, shared by all plans. */
     private static final ReportListener.State STATE = new State();
 
-    private static final Pattern ATTACHMENT = Pattern.compile("\\[\\[ATTACHMENT\\|([^\\]]+)]]");
-    private static final Pattern FILE_ENTRY = Pattern.compile("(?i)screenshot|attachment");
+
+    private static final boolean TESTNG_LISTENER = isPresent("io.github.reporting.testng.ReportListener");
 
     private volatile TestPlan plan;
 
@@ -59,8 +52,10 @@ public class ReportListener implements TestExecutionListener {
 
         synchronized void planStarted(TestPlan plan) {
             activePlans++;
-            if (reporter == null && settings.isPresent()) {
-                reporter = RunReporter.start(settings.get(), "JUNIT", (int) plan.countTestIdentifiers(TestIdentifier::isTest));
+            long tests = plan.countTestIdentifiers(test -> test.isTest() && !isReportedByTestNg(test));
+            boolean onlyTestNg = tests == 0 && plan.countTestIdentifiers(ReportListener::isReportedByTestNg) > 0;
+            if (reporter == null && settings.isPresent() && !onlyTestNg) {
+                reporter = RunReporter.start(settings.get(), "JUNIT", (int) tests);
                 Runtime.getRuntime().addShutdownHook(new Thread(this::exit, "test-report-exit"));
             }
         }
@@ -108,7 +103,7 @@ public class ReportListener implements TestExecutionListener {
 
     @Override
     public void executionStarted(TestIdentifier test) {
-        if (STATE.reporter() == null) {
+        if (STATE.reporter() == null || isReportedByTestNg(test)) {
             return;
         }
         Running running = new Running(test.isTest() ? nextAttempt(test) : 0);
@@ -137,7 +132,7 @@ public class ReportListener implements TestExecutionListener {
 
     @Override
     public void executionSkipped(TestIdentifier test, String reason) {
-        if (STATE.reporter() != null) {
+        if (STATE.reporter() != null && !isReportedByTestNg(test)) {
             skipAll(test, reason, null, "SKIPPED");
         }
     }
@@ -213,35 +208,10 @@ public class ReportListener implements TestExecutionListener {
     /** Files can be named by {@code publishEntry("screenshot", path)} or by [[ATTACHMENT|path]] in the output. */
     private static void addOutput(TestAttempt attempt, Running running) {
         for (Map.Entry<String, String> entry : running.entries) {
-            if (!FILE_ENTRY.matcher(entry.getKey()).find() || !attachFile(attempt, entry.getValue())) {
-                attempt.extra(entry.getKey(), entry.getValue());
-            }
+            MentionedFiles.addEntry(attempt, entry.getKey(), entry.getValue());
         }
-        attempt.stdout(attachMentionedFiles(attempt, running.stdout.toString()));
-        attempt.stderr(attachMentionedFiles(attempt, running.stderr.toString()));
-    }
-
-    private static String attachMentionedFiles(TestAttempt attempt, String output) {
-        Matcher mention = ATTACHMENT.matcher(output);
-        while (mention.find()) {
-            if (!attachFile(attempt, mention.group(1))) {
-                attempt.missingAttachment(mention.group(1));
-            }
-        }
-        return output.isEmpty() ? null : output;
-    }
-
-    private static boolean attachFile(TestAttempt attempt, String path) {
-        try {
-            Path file = Paths.get(path.trim());
-            if (!Files.isRegularFile(file)) {
-                return false;
-            }
-            attempt.attachments(List.of(Attachment.read(file)));
-            return true;
-        } catch (IOException | InvalidPathException e) {
-            return false;
-        }
+        attempt.stdout(MentionedFiles.addFrom(attempt, running.stdout.toString()));
+        attempt.stderr(MentionedFiles.addFrom(attempt, running.stderr.toString()));
     }
 
     /** Reports the tests of a skipped class one by one. Generated tests are unknown then, so their method is reported. */
@@ -317,6 +287,20 @@ public class ReportListener implements TestExecutionListener {
             parent = plan.getParent(top);
         }
         return top.getDisplayName();
+    }
+
+    /** Surefire 3.6 and newer runs TestNG through the JUnit Platform. Our TestNG listener knows more about such tests. */
+    private static boolean isReportedByTestNg(TestIdentifier test) {
+        return TESTNG_LISTENER && test.getUniqueId().startsWith("[engine:testng]");
+    }
+
+    private static boolean isPresent(String className) {
+        try {
+            Class.forName(className, false, ReportListener.class.getClassLoader());
+            return true;
+        } catch (ClassNotFoundException | LinkageError e) {
+            return false;
+        }
     }
 
     private static boolean isClass(TestIdentifier test) {

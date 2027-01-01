@@ -11,7 +11,7 @@ It needs Java 11 and JUnit 5.10 or newer.
 The library is not in a public repository yet. Build it once on each computer, or publish it to your company repository:
 
 ```bash
-./mvnw install -DskipTests -pl report-client,report-junit -am
+./mvnw install -DskipTests -pl report-client,report-junit,report-testng -am
 ```
 
 Maven:
@@ -64,6 +64,32 @@ It finds a Selenium `WebDriver` or a Playwright `Page` in the fields of the test
 ```java
 testReporter.publishEntry("screenshot", path);   // or print [[ATTACHMENT|/path/to/file.png]]
 ```
+
+## TestNG (also with Selenium or Playwright for Java)
+
+It needs Java 11 and TestNG 7.5 or newer. Build the library as in step 1 above and add this dependency, with Gradle as `testImplementation`:
+
+```xml
+<dependency>
+  <groupId>io.github.reporting</groupId>
+  <artifactId>report-testng</artifactId>
+  <version>0.1.0-SNAPSHOT</version>
+  <scope>test</scope>
+</dependency>
+```
+
+TestNG finds the listener by itself, so it does not have to be named in `testng.xml`. Run the tests as in step 2 above.
+
+- **Screenshots** need no setup. When a test or a configuration method fails, the listener takes a picture of every Selenium `WebDriver` or Playwright `Page` in the fields of the test class and its base classes, also in a plain `ThreadLocal`. It does this before `@AfterMethod` closes the browser. There is no screenshot after a `timeOut`, and none from a `ThreadLocal.withInitial(...)`.
+- **Your own files:** `Reporter.getCurrentTestResult().setAttribute("screenshot", path)`, or `Reporter.log("[[ATTACHMENT|/path/to/file.png]]")`.
+- **Output:** text from `Reporter.log` is shown for each test. TestNG does not tell which test wrote to `System.out`, so the console output is not in the report.
+- **Retries** by an `IRetryAnalyzer` are shown as attempts of one test. Rows of a data provider and repeated calls (`invocationCount`) are separate tests.
+- **Configuration methods** such as `@BeforeMethod` are not counted as tests, and are shown only when they fail.
+- **Disabled tests** (`enabled = false`) are missing, as in TestNG's own report.
+
+Maven Surefire 3.6 and newer cannot run `testng.xml` files. If you use one, stay with Surefire 3.5.
+
+A project with both JUnit and TestNG can have both listeners. Each framework then gets its own run.
 
 ## Settings
 

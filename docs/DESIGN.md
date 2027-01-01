@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: steps 1 to 4 of the development plan are implemented (1 January 2027).
+Status: steps 1 to 5 of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -300,11 +300,11 @@ Rules for all clients:
 | Framework | How it connects | Points to watch |
 |---|---|---|
 | JUnit 5/6 | `TestExecutionListener`, found automatically through `ServiceLoader` | Per-test output needs `junit.platform.output.capture.stdout` and `.stderr`. The buffer has a maximum size, so raise `.maxBuffer` for very long logs. |
-| TestNG | `ITestListener`, `IConfigurationListener`, `IExecutionListener` | TestNG does not separate console output by test. Only `Reporter.log` output is available per test. |
+| TestNG | `ITestListener`, `IConfigurationListener`, `ISuiteListener`, `IExecutionListener`, found automatically through `ServiceLoader` | TestNG does not separate console output by test. Only `Reporter.log` output is available per test. |
 | Playwright Test (TypeScript) | Custom reporter: `onBegin`, `onTestBegin`, `onTestEnd`, `onEnd` | Set `screenshot: 'only-on-failure'` in the Playwright configuration. |
 | Playwright for Java | Through the JUnit or TestNG listener | The test code takes the screenshot |
 
-For Java tests, the listener does not know the browser. We provide a small helper, based on the extension in the report-js README, that takes the screenshot on failure with Selenium or Playwright and passes it to the listener.
+For Java tests, the listener does not know the browser. We provide a small helper, based on the extension in the report-js README, that takes the screenshot on failure with Selenium or Playwright and passes it to the listener. TestNG calls its listeners before `@AfterMethod`, so there the listener takes the screenshot itself.
 
 **When is a run finished?** A trial with Surefire 2.22 to 3.7 showed:
 
@@ -312,6 +312,13 @@ For Java tests, the listener does not know the browser. We provide a small helpe
 - With several processes, none of them knows whether it is the last one. They share a run through `externalKey`, and CI finishes it with an explicit call.
 - A rerun keeps the test ID from JUnit, so it is stored as the next attempt of the same test.
 - A failure in `@BeforeAll` is reported on the class, and its tests never start. It is stored as a failed configuration method.
+
+**What counts as the same test in TestNG?** A trial with TestNG 7.5 to 7.13 and Surefire 2.22 to 3.7 showed:
+
+- A failed attempt that will be retried is reported as skipped with the mark `retried`. It is stored as a failed attempt. The retry follows on the same thread, so the listener recognises it even when a data provider returns new objects.
+- The same method with the same parameters can run several times (`invocationCount`, equal rows, `@BeforeMethod`). These are separate results, numbered by occurrence in `testKey`.
+- Surefire 3.6 and newer runs TestNG through the JUnit Platform. To find the tests, it first starts TestNG in "dry run" mode, where every test seems to pass. The listener ignores that mode. The JUnit listener leaves such tests to the TestNG listener when both are present.
+- When a data provider fails, TestNG calls the test skipped, and only version 7.6 calls it failed. The report shows what TestNG says.
 
 ### Import after the run
 

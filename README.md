@@ -4,7 +4,7 @@ Stores test results from JUnit, TestNG and Playwright in MongoDB and serves them
 
 **To connect a test project, see the [guide](docs/GUIDE.md).**
 
-Current state: steps 1 to 4 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit tests report live, with Selenium or Playwright for Java if needed. TestNG and Playwright for TypeScript come next.
+Current state: steps 1 to 5 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit and TestNG tests report live, with Selenium or Playwright for Java if needed. Playwright for TypeScript comes next.
 
 ## Start with Docker
 

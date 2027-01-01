@@ -17,11 +17,12 @@
   <packaging>pom</packaging>
   <name>Test report server (parent)</name>
 
-  <!-- The modules for TestNG and Playwright are added in the steps that need them, see docs/DESIGN.md. -->
+  <!-- The module for Playwright is added in the step that needs it, see docs/DESIGN.md. -->
   <modules>
     <module>report-server</module>
     <module>report-client</module>
     <module>report-junit</module>
+    <module>report-testng</module>
     <module>e2e-tests</module>
   </modules>
 
