@@ -5,7 +5,11 @@ export default defineConfig({
   testDir: 'tests',
   retries: 1,
   workers: 2,
-  reporter: [['list'], ['report-playwright', { meta: { Shop: 'demo' } }]],
+  reporter: [
+    ['list'],
+    ['report-playwright', { meta: { Shop: 'demo' } }],
+    ...(process.env.JSON_REPORT ? [['json', { outputFile: process.env.JSON_REPORT }] as const] : []),
+  ],
   globalSetup: process.env.BROKEN_SETUP ? './broken-setup.ts' : undefined,
   use: {
     screenshot: 'only-on-failure',

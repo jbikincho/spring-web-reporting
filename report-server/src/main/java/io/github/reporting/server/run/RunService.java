@@ -48,7 +48,7 @@ public class RunService {
         Instant startedAt = request.startedAt() == null ? now : toMillis(request.startedAt());
         var run = new Run(new ObjectId(), suiteName, nextIndex(suiteName, now), request.title(), request.externalKey(),
                 request.framework(), false, null, startedAt, null, now, null, request.hostname(),
-                request.expectedTests(), request.meta() == null ? List.of() : request.meta(), null);
+                request.expectedTests(), request.meta() == null ? List.of() : request.meta(), null, null, null);
         try {
             return new Started(mongo.insert(run).withTotals(Totals.NONE), true);
         } catch (DuplicateKeyException e) {

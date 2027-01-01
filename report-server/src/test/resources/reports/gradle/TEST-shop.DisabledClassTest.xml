@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="shop.DisabledClassTest" tests="2" skipped="2" failures="0" errors="0" timestamp="2027-01-01T19:13:31.506Z" hostname="ci-runner-07" time="0.0">
+  <properties/>
+  <testcase name="second()" classname="shop.DisabledClassTest" time="0.0">
+    <skipped/>
+  </testcase>
+  <testcase name="first()" classname="shop.DisabledClassTest" time="0.0">
+    <skipped/>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

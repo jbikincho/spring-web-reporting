@@ -8,6 +8,8 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.Comparator;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -108,7 +110,7 @@ public final class RunReporter {
         }
         if (waitingCharacters.get() + size > MAX_WAITING_CHARACTERS) {
             // The server has been away for long. Only the short form is kept, to protect the memory of the tests.
-            json = attempt.toShortJson();
+            json = attempt.toJson(List.of(), false);
             size = json.length();
             submit(attempt, json, List.of(), size, running);
         } else {
@@ -237,7 +239,8 @@ public final class RunReporter {
         }
         String body = json;
         List<Attachment> attachments = files;
-        boolean shortened = false;
+        // Without its files, the result was already shortened while it was waiting.
+        boolean withOutput = attempt.hasOutput() && files.size() == attempt.attachments().size();
         for (int i = 0; !givingUp; i++) {
             try {
                 HttpResponse<String> response = api.result(runIndex, body, attachments);
@@ -248,10 +251,17 @@ public final class RunReporter {
                     }
                     return;
                 }
-                if (response.statusCode() == 413 && !shortened) {
-                    shortened = true;
-                    body = attempt.toShortJson();
-                    attachments = List.of();
+                if (response.statusCode() == 413 && (withOutput || !attachments.isEmpty())) {
+                    // The server does not say what is too large. Without the largest part, the others are worth a try.
+                    Attachment largest = attachments.stream()
+                            .max(Comparator.comparingInt(file -> file.content().length)).orElse(null);
+                    if (withOutput && (largest == null || largest.content().length <= body.length())) {
+                        withOutput = false;
+                    } else {
+                        attachments = attachments.stream().filter(file -> file != largest)
+                                .collect(Collectors.toList());
+                    }
+                    body = attempt.toJson(attachments, withOutput);
                     continue;
                 }
                 if (!isTemporary(response)) {

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="com.northwind.ui.LoginTest" time="31.774" tests="4" errors="1" skipped="1" failures="0" timestamp="2026-10-07T21:02:58" hostname="ci-runner-07">
+  <testcase name="loginWithValidCredentials" classname="com.northwind.ui.LoginTest" time="30.051">
+    <properties>
+      <property name="screenshot" value="target/screenshots/LoginTest.loginWithValidCredentials.png"/>
+    </properties>
+    <error message="Expected condition failed: waiting for visibility of element located by By.cssSelector: [data-test=account-menu] (tried for 30 second(s) with 500 milliseconds interval)" type="org.openqa.selenium.TimeoutException"><![CDATA[org.openqa.selenium.TimeoutException: Expected condition failed: waiting for visibility of element located by By.cssSelector: [data-test=account-menu] (tried for 30 second(s) with 500 milliseconds interval)
+Build info: version: '4.25.0', revision: '8a8aea2337'
+Driver info: org.openqa.selenium.chrome.ChromeDriver
+	at org.openqa.selenium.support.ui.WebDriverWait.timeoutException(WebDriverWait.java:84)
+	at org.openqa.selenium.support.ui.FluentWait.until(FluentWait.java:228)
+	at com.northwind.ui.pages.LoginPage.waitForAccountMenu(LoginPage.java:63)
+	at com.northwind.ui.LoginTest.loginWithValidCredentials(LoginTest.java:37)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
+Caused by: org.openqa.selenium.NoSuchElementException: no such element: Unable to locate element: {"method":"css selector","selector":"[data-test=account-menu]"}
+	at org.openqa.selenium.remote.ErrorCodec.decode(ErrorCodec.java:167)
+	at org.openqa.selenium.remote.codec.w3c.W3CHttpResponseCodec.decode(W3CHttpResponseCodec.java:138)
+	... 21 more
+]]></error>
+    <system-out><![CDATA[21:02:58.410 INFO  LoginTest - Opening https://staging.northwind.shop/login
+21:02:59.733 INFO  LoginPage - Signing in as qa.user@northwind.test
+]]></system-out>
+    <system-err><![CDATA[21:03:00.512 ERROR ApiClient - POST /api/session returned 503 Service Unavailable (upstream: auth-service)
+]]></system-err>
+  </testcase>
+  <testcase name="loginWithInvalidPassword" classname="com.northwind.ui.LoginTest" time="1.402"/>
+  <testcase name="loginWithSingleSignOn" classname="com.northwind.ui.LoginTest" time="0.004">
+    <skipped message="Assumption failed: SSO provider is only configured in the pre-production environment" type="org.opentest4j.TestAbortedException"><![CDATA[org.opentest4j.TestAbortedException: Assumption failed: SSO provider is only configured in the pre-production environment
+	at org.junit.jupiter.api.Assumptions.throwAssumptionFailed(Assumptions.java:315)
+	at org.junit.jupiter.api.Assumptions.assumeTrue(Assumptions.java:111)
+	at com.northwind.ui.LoginTest.loginWithSingleSignOn(LoginTest.java:58)
+]]></skipped>
+  </testcase>
+  <testcase name="logout" classname="com.northwind.ui.LoginTest" time="0.317"/>
+</testsuite>

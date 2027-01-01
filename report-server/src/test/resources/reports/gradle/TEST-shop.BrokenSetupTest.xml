@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite name="shop.BrokenSetupTest" tests="1" skipped="0" failures="1" errors="0" timestamp="2027-01-01T19:13:31.455Z" hostname="ci-runner-07" time="0.011">
+  <properties/>
+  <testcase name="initializationError" classname="shop.BrokenSetupTest" time="0.001">
+    <failure message="java.lang.IllegalStateException: No database" type="java.lang.IllegalStateException">java.lang.IllegalStateException: No database
+	at shop.BrokenSetupTest.connect(BrokenSetupTest.java:10)
+</failure>
+  </testcase>
+  <system-out><![CDATA[]]></system-out>
+  <system-err><![CDATA[]]></system-err>
+</testsuite>

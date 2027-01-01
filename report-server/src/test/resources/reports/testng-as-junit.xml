@@ -1,0 +1,183 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuite xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="https://maven.apache.org/surefire/maven-surefire-plugin/xsd/surefire-test-report.xsd" version="3.0.2" name="TestSuite" time="0.414" tests="24" errors="0" skipped="8" failures="4">
+  <properties>
+    <property name="os.name" value="Mac OS X"/>
+    <property name="user.language" value="en"/>
+    <property name="java.version.date" value="2026-11-17"/>
+    <property name="java.version" value="25.0.5.1"/>
+  </properties>
+  <testcase name="connect" classname="shop.BrokenSetupTest" time="0.095">
+    <failure message="No database" type="java.lang.IllegalStateException"><![CDATA[java.lang.IllegalStateException: No database
+	at shop.BrokenSetupTest.connect(BrokenSetupTest.java:11)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.testng.internal.invokers.MethodInvocationHelper.invokeMethod(MethodInvocationHelper.java:219)
+	at org.testng.internal.invokers.MethodInvocationHelper.invokeMethodConsideringTimeout(MethodInvocationHelper.java:117)
+	at org.testng.internal.invokers.ConfigInvoker.invokeConfigurationMethod(ConfigInvoker.java:654)
+	at org.testng.internal.invokers.ConfigInvoker.invokeConfigurations(ConfigInvoker.java:557)
+	at org.testng.internal.invokers.TestMethodWorker.invokeBeforeClassMethods(TestMethodWorker.java:426)
+	at org.testng.internal.invokers.TestMethodWorker.run(TestMethodWorker.java:178)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.testng.TestRunner.privateRun(TestRunner.java:994)
+	at org.testng.TestRunner.run(TestRunner.java:848)
+	at org.testng.SuiteRunner.runTest(SuiteRunner.java:526)
+	at org.testng.SuiteRunner.runSequentially(SuiteRunner.java:516)
+	at org.testng.SuiteRunner.privateRun(SuiteRunner.java:450)
+	at org.testng.SuiteRunner.run(SuiteRunner.java:390)
+	at org.testng.SuiteRunnerWorker.runSuite(SuiteRunnerWorker.java:65)
+	at org.testng.SuiteRunnerWorker.run(SuiteRunnerWorker.java:111)
+	at org.testng.TestNG.runSuitesSequentially(TestNG.java:1866)
+	at org.testng.TestNG.runSuitesLocallyWithSnapshot(TestNG.java:1795)
+	at org.testng.TestNG.runSuitesLocally(TestNG.java:1747)
+	at org.testng.TestNG.runSuites(TestNG.java:1660)
+	at org.testng.TestNG.run(TestNG.java:1612)
+	at org.apache.maven.surefire.testng.TestNGExecutor.run(TestNGExecutor.java:155)
+	at org.apache.maven.surefire.testng.TestNGDirectoryTestSuite.executeMulti(TestNGDirectoryTestSuite.java:169)
+	at org.apache.maven.surefire.testng.TestNGDirectoryTestSuite.execute(TestNGDirectoryTestSuite.java:88)
+	at org.apache.maven.surefire.testng.TestNGProvider.invoke(TestNGProvider.java:137)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+]]></failure>
+    <system-err><![CDATA[SLF4J(W): No SLF4J providers were found.
+SLF4J(W): Defaulting to no-operation (NOP) logger implementation
+SLF4J(W): See https://www.slf4j.org/codes.html#noProviders for further details.
+]]></system-err>
+  </testcase>
+  <testcase name="first" classname="shop.BrokenSetupTest" time="0.0">
+    <skipped message="No database"/>
+  </testcase>
+  <testcase name="second" classname="shop.BrokenSetupTest" time="0.0">
+    <skipped message="No database"/>
+  </testcase>
+  <testcase name="opens" classname="shop.BrowserFactoryTest" time="0.001"/>
+  <testcase name="opens" classname="shop.BrowserFactoryTest" time="0.0"/>
+  <testcase name="alwaysFails" classname="shop.CartTest" time="0.0">
+    <skipped message="No"/>
+  </testcase>
+  <testcase name="alwaysFails" classname="shop.CartTest" time="0.0">
+    <failure message="No" type="java.lang.AssertionError"><![CDATA[java.lang.AssertionError: No
+	at org.testng.Assert.fail(Assert.java:117)
+	at shop.CartTest.alwaysFails(CartTest.java:62)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.testng.internal.invokers.MethodInvocationHelper.invokeMethod(MethodInvocationHelper.java:219)
+	at org.testng.internal.invokers.TestInvoker.invokeMethod(TestInvoker.java:1472)
+	at org.testng.internal.invokers.TestInvoker.retryFailed(TestInvoker.java:479)
+	at org.testng.internal.invokers.MethodRunner.runInSequence(MethodRunner.java:99)
+	at org.testng.internal.invokers.TestInvoker$MethodInvocationAgent.invoke(TestInvoker.java:1846)
+	at org.testng.internal.invokers.TestInvoker.invokeTestMethods(TestInvoker.java:300)
+	at org.testng.internal.invokers.TestMethodWorker.invokeTestMethods(TestMethodWorker.java:382)
+	at org.testng.internal.invokers.TestMethodWorker.run(TestMethodWorker.java:184)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.testng.TestRunner.privateRun(TestRunner.java:994)
+	at org.testng.TestRunner.run(TestRunner.java:848)
+	at org.testng.SuiteRunner.runTest(SuiteRunner.java:526)
+	at org.testng.SuiteRunner.runSequentially(SuiteRunner.java:516)
+	at org.testng.SuiteRunner.privateRun(SuiteRunner.java:450)
+	at org.testng.SuiteRunner.run(SuiteRunner.java:390)
+	at org.testng.SuiteRunnerWorker.runSuite(SuiteRunnerWorker.java:65)
+	at org.testng.SuiteRunnerWorker.run(SuiteRunnerWorker.java:111)
+	at org.testng.TestNG.runSuitesSequentially(TestNG.java:1866)
+	at org.testng.TestNG.runSuitesLocallyWithSnapshot(TestNG.java:1795)
+	at org.testng.TestNG.runSuitesLocally(TestNG.java:1747)
+	at org.testng.TestNG.runSuites(TestNG.java:1660)
+	at org.testng.TestNG.run(TestNG.java:1612)
+	at org.apache.maven.surefire.testng.TestNGExecutor.run(TestNGExecutor.java:155)
+	at org.apache.maven.surefire.testng.TestNGDirectoryTestSuite.executeMulti(TestNGDirectoryTestSuite.java:169)
+	at org.apache.maven.surefire.testng.TestNGDirectoryTestSuite.execute(TestNGDirectoryTestSuite.java:88)
+	at org.apache.maven.surefire.testng.TestNGProvider.invoke(TestNGProvider.java:137)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+]]></failure>
+  </testcase>
+  <testcase name="neverGenerated" classname="shop.CartTest" time="0.0">
+    <skipped message="java.lang.IllegalStateException: No test data"/>
+  </testcase>
+  <testcase name="totalIsWrong" classname="shop.CartTest" time="0.001">
+    <failure message="Cart total expected [118] but found [157]" type="java.lang.AssertionError"><![CDATA[java.lang.AssertionError: Cart total expected [118] but found [157]
+	at org.testng.Assert.fail(Assert.java:117)
+	at org.testng.Assert.failNotEquals(Assert.java:1582)
+	at org.testng.Assert.assertEqualsImpl(Assert.java:156)
+	at org.testng.Assert.assertEquals(Assert.java:138)
+	at org.testng.Assert.assertEquals(Assert.java:1448)
+	at org.testng.Assert.assertEquals(Assert.java:1412)
+	at shop.CartTest.totalIsWrong(CartTest.java:52)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.testng.internal.invokers.MethodInvocationHelper.invokeMethod(MethodInvocationHelper.java:219)
+	at org.testng.internal.invokers.TestInvoker.invokeMethod(TestInvoker.java:1472)
+	at org.testng.internal.invokers.TestInvoker.invokeTestMethod(TestInvoker.java:331)
+	at org.testng.internal.invokers.MethodRunner.runInSequence(MethodRunner.java:86)
+	at org.testng.internal.invokers.TestInvoker$MethodInvocationAgent.invoke(TestInvoker.java:1846)
+	at org.testng.internal.invokers.TestInvoker.invokeTestMethods(TestInvoker.java:300)
+	at org.testng.internal.invokers.TestMethodWorker.invokeTestMethods(TestMethodWorker.java:382)
+	at org.testng.internal.invokers.TestMethodWorker.run(TestMethodWorker.java:184)
+	at java.base/java.util.ArrayList.forEach(ArrayList.java:1604)
+	at org.testng.TestRunner.privateRun(TestRunner.java:994)
+	at org.testng.TestRunner.run(TestRunner.java:848)
+	at org.testng.SuiteRunner.runTest(SuiteRunner.java:526)
+	at org.testng.SuiteRunner.runSequentially(SuiteRunner.java:516)
+	at org.testng.SuiteRunner.privateRun(SuiteRunner.java:450)
+	at org.testng.SuiteRunner.run(SuiteRunner.java:390)
+	at org.testng.SuiteRunnerWorker.runSuite(SuiteRunnerWorker.java:65)
+	at org.testng.SuiteRunnerWorker.run(SuiteRunnerWorker.java:111)
+	at org.testng.TestNG.runSuitesSequentially(TestNG.java:1866)
+	at org.testng.TestNG.runSuitesLocallyWithSnapshot(TestNG.java:1795)
+	at org.testng.TestNG.runSuitesLocally(TestNG.java:1747)
+	at org.testng.TestNG.runSuites(TestNG.java:1660)
+	at org.testng.TestNG.run(TestNG.java:1612)
+	at org.apache.maven.surefire.testng.TestNGExecutor.run(TestNGExecutor.java:155)
+	at org.apache.maven.surefire.testng.TestNGDirectoryTestSuite.executeMulti(TestNGDirectoryTestSuite.java:169)
+	at org.apache.maven.surefire.testng.TestNGDirectoryTestSuite.execute(TestNGDirectoryTestSuite.java:88)
+	at org.apache.maven.surefire.testng.TestNGProvider.invoke(TestNGProvider.java:137)
+	at org.apache.maven.surefire.booter.ForkedBooter.runSuitesInProcess(ForkedBooter.java:385)
+	at org.apache.maven.surefire.booter.ForkedBooter.execute(ForkedBooter.java:162)
+	at org.apache.maven.surefire.booter.ForkedBooter.run(ForkedBooter.java:507)
+	at org.apache.maven.surefire.booter.ForkedBooter.main(ForkedBooter.java:495)
+]]></failure>
+  </testcase>
+  <testcase name="addsItem" classname="shop.CartTest" time="0.0"/>
+  <testcase name="flaky" classname="shop.CartTest" time="0.0">
+    <skipped message="expected [2] but found [1]"/>
+  </testcase>
+  <testcase name="flaky" classname="shop.CartTest" time="0.0"/>
+  <testcase name="logIn[shop.CartTest$User@5bf0d49](1)" classname="shop.CartTest" time="0.0">
+    <skipped message="did not expect [1] but found [1]"/>
+  </testcase>
+  <testcase name="logIn[shop.CartTest$User@5bf0d49](2)" classname="shop.CartTest" time="0.0"/>
+  <testcase name="logIn[shop.CartTest$User@3c46e67a](3)" classname="shop.CartTest" time="0.0"/>
+  <testcase name="mostlyWorks" classname="shop.CartTest" time="0.0"/>
+  <testcase name="mostlyWorks" classname="shop.CartTest" time="0.0"/>
+  <testcase name="mostlyWorks" classname="shop.CartTest" time="0.0"/>
+  <testcase name="onlyInStaging" classname="shop.CartTest" time="0.0">
+    <skipped message="Not in staging"/>
+  </testcase>
+  <testcase name="pay[card, 1](1)" classname="shop.CartTest" time="0.001"/>
+  <testcase name="pay[null, 2](2)" classname="shop.CartTest" time="0.0"/>
+  <testcase name="pay[card, 1](3)" classname="shop.CartTest" time="0.0"/>
+  <testcase name="tooSlow" classname="shop.CartTest" time="0.209">
+    <failure message="Method shop.CartTest.tooSlow() didn&apos;t finish within the time-out 200" type="org.testng.internal.thread.ThreadTimeoutException"><![CDATA[org.testng.internal.thread.ThreadTimeoutException: Method shop.CartTest.tooSlow() didn't finish within the time-out 200
+	at java.base/java.lang.Thread.sleepNanos0(Native Method)
+	at java.base/java.lang.Thread.sleepNanos(Thread.java:509)
+	at java.base/java.lang.Thread.sleep(Thread.java:540)
+	at shop.CartTest.tooSlow(CartTest.java:109)
+	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:104)
+	at java.base/java.lang.reflect.Method.invoke(Method.java:565)
+	at org.testng.internal.invokers.MethodInvocationHelper.invokeMethod(MethodInvocationHelper.java:219)
+	at org.testng.internal.invokers.InvokeMethodRunnable.runOne(InvokeMethodRunnable.java:86)
+	at org.testng.internal.invokers.InvokeMethodRunnable.call(InvokeMethodRunnable.java:122)
+	at org.testng.internal.invokers.InvokeMethodRunnable.call(InvokeMethodRunnable.java:25)
+	at java.base/java.util.concurrent.FutureTask.run(FutureTask.java:328)
+	at java.base/java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1090)
+	at java.base/java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:614)
+	at java.base/java.lang.Thread.run(Thread.java:1474)
+]]></failure>
+  </testcase>
+  <testcase name="afterTotal" classname="shop.CartTest" time="0.0">
+    <skipped message="Method shop.CartTest.afterTotal() on instance shop.CartTest@222114ba depends on not successfully finished methods &#10;[shop.CartTest.totalIsWrong() on instance shop.CartTest@222114ba]"/>
+  </testcase>
+</testsuite>

@@ -27,7 +27,15 @@ public record Run(
         String hostname,
         Integer expectedTests,
         List<NameValue> meta,
-        Totals totals) {
+        Totals totals,
+        List<Attachment> rawReports,
+        List<String> warnings) {
+
+    /** Live runs, and runs from before the import existed, have neither reports nor warnings. */
+    public Run {
+        rawReports = rawReports == null ? List.of() : rawReports;
+        warnings = warnings == null ? List.of() : warnings;
+    }
 
     @JsonProperty
     public String reportPath() {
@@ -36,6 +44,6 @@ public record Run(
 
     public Run withTotals(Totals newTotals) {
         return new Run(id, suiteName, runIndex, title, externalKey, framework, finished, outcome, startedAt,
-                finishedAt, lastActivityAt, durationMs, hostname, expectedTests, meta, newTotals);
+                finishedAt, lastActivityAt, durationMs, hostname, expectedTests, meta, newTotals, rawReports, warnings);
     }
 }

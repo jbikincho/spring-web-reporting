@@ -95,6 +95,21 @@ class PlaywrightReporterIT extends RealProjects {
                 .isEqualTo("Did not run, because a test or hook before it failed");
     }
 
+    /** The JSON reporter of Playwright and ours see the same execution. */
+    @Test
+    void importedJsonGivesTheSameCounts() throws Exception {
+        playwright(Map.of("JSON_REPORT", "json-report/report.json"));
+
+        String run = imported(PROJECT, "json-report", "test-results");
+        assertThat(totals(run)).isEqualTo(totals(read("/runs/1")));
+        String imported = get("/api/v1/suites/" + suite + "-import/runs/1/results").body();
+        String live = read("/runs/1/results");
+        for (String path : List.of("$[*].testKey", "$[*].displayName", "$[*].attempts[*].attachments[*].size")) {
+            assertThat(JsonPath.<List<Object>>read(imported, path)).as(path)
+                    .containsExactlyInAnyOrderElementsOf(JsonPath.read(live, path));
+        }
+    }
+
     @Test
     void shardsShareOneRun() throws Exception {
         playwright(Map.of("REPORT_EXTERNAL_KEY", "build-7"), "--shard=1/2");

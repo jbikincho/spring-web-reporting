@@ -13,7 +13,9 @@ import java.util.Map;
 import io.github.reporting.server.SuiteName;
 import io.github.reporting.server.run.Framework;
 import io.github.reporting.server.run.Outcome;
+import io.github.reporting.server.run.NameValue;
 import io.github.reporting.server.run.Run;
+import io.github.reporting.server.run.RunContainer;
 import io.github.reporting.server.run.RunNotFoundException;
 import io.github.reporting.server.run.RunQueries;
 import io.github.reporting.server.run.TestResult;
@@ -120,6 +122,28 @@ class PageController {
         var rows = addChanges(suite, index, null, model);
         model.addAttribute("groups", group(rows));
         return "report";
+    }
+
+    record ContainerView(String name, String duration, DetailView.LogView stdout, DetailView.LogView stderr,
+            List<NameValue> properties) {
+
+        static ContainerView of(RunContainer c) {
+            var properties = new ArrayList<>(c.properties());
+            properties.addAll(c.extra());
+            return new ContainerView(c.name(), c.durationMs() == null ? null : Format.duration(c.durationMs()),
+                    DetailView.LogView.of(c.stdout()), DetailView.LogView.of(c.stderr()), properties);
+        }
+    }
+
+    /** What only imported runs have: the original files, and the data of whole classes. */
+    @GetMapping("/suites/{suite}/runs/{index}/files")
+    String files(@PathVariable @SuiteName String suite, @PathVariable long index, Model model) {
+        var run = queries.run(suite, index);
+        model.addAttribute("run", RunView.of(run, Instant.now()));
+        model.addAttribute("rawReports", run.rawReports().stream()
+                .map(f -> new DetailView.FileView(f.name(), f.fileId(), Format.size(f.size()), null)).toList());
+        model.addAttribute("containers", queries.containers(run).stream().map(ContainerView::of).toList());
+        return "files";
     }
 
     /** Called by the report page every 2 seconds while the run is in progress. */
