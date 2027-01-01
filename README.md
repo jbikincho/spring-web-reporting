@@ -42,7 +42,7 @@ The server keeps running during a backup. Make it at a time without test runs, b
 0 2 * * * /path/to/spring-web-reporting/docker/backup.sh /path/to/backups && find /path/to/backups -name 'reports-*.archive.gz' -mtime +30 -delete
 ```
 
-To move to a new server, copy the project and `.env`, and run `docker/restore.sh` there. It starts the database, loads the reports, and starts the server. If the database already has reports, it changes nothing, unless you add `--replace`, which deletes them first. Runs in the backup that are older than one year are deleted again soon after the start, unless `REPORT_RETENTION_DAYS` is higher or `0`.
+To move to a new server, copy the project and `.env`, and run `docker/restore.sh` there. It starts the database, loads the reports, and starts the server. If the database already has data, it changes nothing, unless you add `--replace`. The backup is loaded next to the existing data and takes its place only at the end, so a damaged file changes nothing. This needs free space for both. Runs in the backup that are older than one year are deleted again soon after the start, unless `REPORT_RETENTION_DAYS` is higher or `0`.
 
 ## See a live run
 

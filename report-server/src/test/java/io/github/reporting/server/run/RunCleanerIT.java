@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.Executors;
 
 import io.github.reporting.server.ReportProperties;
 import io.github.reporting.server.ServerTest;
@@ -81,6 +83,58 @@ class RunCleanerIT {
         cleaner.deleteOldRuns(now);
 
         assertThat(mongo.findById(run.id(), Run.class)).isNotNull();
+    }
+
+    /** The run was found as old, and then a result arrives before it is deleted. */
+    @Test
+    void runThatBecomesActiveDuringTheCleanupIsKept() {
+        var run = fullRun(366);
+        long data = dataOf(run);
+        var old = cleaner.oldRuns(now);
+        assertThat(mongo.findDistinct(query(old), "_id", Run.class, ObjectId.class)).contains(run.id());
+
+        add(run, "late", new NewResult.NewAttempt(1, TestStatus.PASSED, null, null, null, null, null, null, null, null,
+                null), List.of());
+
+        assertThat(cleaner.deleteIfStill(old, run.id())).isFalse();
+        assertThat(dataOf(run)).isEqualTo(data + 1);
+    }
+
+    /** From the moment the deletion starts, the run takes no results. The server can stop before it ends. */
+    @Test
+    void interruptedDeletionIsCompleted() {
+        var run = fullRun(1);
+        mongo.updateFirst(query(where("_id").is(run.id())), new Update().set("deleting", true), Run.class);
+
+        assertThatThrownBy(() -> runs.touch(suite, run.runIndex())).isInstanceOf(RunNotFoundException.class);
+        new RunCleaner(mongo, files, runs, new ReportProperties(false, null, false, false, 0)).deleteOldRuns(now);
+
+        assertThat(dataOf(run)).isZero();
+    }
+
+    /** Results arrive while the job runs. Each run is either kept with all its data, or deleted completely. */
+    @Test
+    void cleanupAndResultsAtTheSameTime() throws Exception {
+        var all = new ArrayList<Run>();
+        for (int i = 0; i < 40; i++) {
+            all.add(fullRun(366));
+        }
+        var accepted = ConcurrentHashMap.<ObjectId>newKeySet();
+        try (var threads = Executors.newFixedThreadPool(4)) {
+            for (var run : all.reversed()) {
+                threads.submit(() -> {
+                    add(run, "late", new NewResult.NewAttempt(1, TestStatus.PASSED, null, null, null, null, null, null,
+                            null, null, null), List.of());
+                    accepted.add(run.id());
+                });
+            }
+            cleaner.deleteOldRuns(now);
+        }
+
+        for (var run : all) {
+            // 3 results, 8 files, a class and the run itself
+            assertThat(dataOf(run)).isEqualTo(accepted.contains(run.id()) ? 13 : 0);
+        }
     }
 
     @Test

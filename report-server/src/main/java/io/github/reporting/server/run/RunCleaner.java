@@ -25,6 +25,8 @@ import org.bson.types.ObjectId;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
@@ -66,7 +68,21 @@ public class RunCleaner {
     }
 
     public void delete(String suiteName, long runIndex) {
-        delete(runs.get(suiteName, runIndex).id());
+        deleteIfStill(new Criteria(), runs.get(suiteName, runIndex).id());
+    }
+
+    /**
+     * Marks the run first, in one step with the check of the condition. A result that arrives before makes the run
+     * active, so it is kept. A result that arrives later is refused.
+     */
+    boolean deleteIfStill(Criteria condition, ObjectId runId) {
+        var marked = mongo.updateFirst(query(new Criteria().andOperator(where("_id").is(runId), condition)),
+                new Update().set(RunService.DELETING, true), Run.class);
+        if (marked.getMatchedCount() == 0) {
+            return false;
+        }
+        delete(runId);
+        return true;
     }
 
     /** The run goes last. If the server stops in between, the run is still there and can be deleted again. */
@@ -78,16 +94,13 @@ public class RunCleaner {
     }
 
     int deleteOldRuns(Instant now) {
-        if (properties.retentionDays() == 0) {
-            return 0;
-        }
-        var old = query(where("startedAt").lt(now.minus(Duration.ofDays(properties.retentionDays())))
-                .and("lastActivityAt").lt(now.minus(QUIET)));
+        var old = oldRuns(now);
         int deleted = 0;
-        for (var id : mongo.findDistinct(old, "_id", Run.class, ObjectId.class)) {
+        for (var id : mongo.findDistinct(query(old), "_id", Run.class, ObjectId.class)) {
             try {
-                delete(id);
-                deleted++;
+                if (deleteIfStill(old, id)) {
+                    deleted++;
+                }
             } catch (RuntimeException e) {
                 LOG.warn("Run {} could not be deleted. The next attempt is tomorrow", id, e);
             }
@@ -96,6 +109,14 @@ public class RunCleaner {
             LOG.info("Deleted {} runs older than {} days", deleted, properties.retentionDays());
         }
         return deleted;
+    }
+
+    /** Also runs whose deletion was interrupted. */
+    Criteria oldRuns(Instant now) {
+        var interrupted = where(RunService.DELETING).is(true);
+        return properties.retentionDays() == 0 ? interrupted : new Criteria().orOperator(interrupted,
+                where("startedAt").lt(now.minus(Duration.ofDays(properties.retentionDays())))
+                        .and("lastActivityAt").lt(now.minus(QUIET)));
     }
 
     /** Data remains when the server stops during an upload, or when results arrive while their run is deleted. */
