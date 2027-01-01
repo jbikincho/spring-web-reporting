@@ -168,6 +168,16 @@ With Playwright, set `REPORT_EXTERNAL_KEY=build-1432` for every shard.
 
 Use a new key for every build. Results for a test that the run already has are ignored.
 
+## In CI
+
+Copy the example for your CI system. Each one runs the tests, reports them into one run, and finishes it, also when tests failed.
+
+- [GitHub Actions](ci/github-actions.yml)
+- [GitLab](ci/gitlab-ci.yml)
+- [Jenkins](ci/Jenkinsfile)
+
+The machine that runs the tests must be able to reach the report server. Store the key as a secret, never in the file. If you start a single GitLab job again in a finished pipeline, its results are not added, because the run is finished. Start a new pipeline instead.
+
 ## Import report files after the run
 
 For projects that cannot use a live listener. The server reads JUnit XML (Maven Surefire and Failsafe, Gradle and others), TestNG's `testng-results.xml`, and the output of Playwright's JSON reporter. It recognises the format by itself.
@@ -194,6 +204,8 @@ Gradle writes its reports to `build/test-results/test`. For Playwright, set `rep
 | `externalKey`, `finish` | With a key, an import can be sent again if the answer was lost, as long as the run is not finished. To import several parts into one run, send the same key with `finish=false`, then finish the run as shown above |
 
 **Screenshots** are found by `[[ATTACHMENT|path]]` in the output, a test property or a logged path named `screenshot`, or a file name such as `CheckoutTest_payWithExpiredCard.png`.
+
+Runs are deleted one year after their start. This also applies to an imported report that is older.
 
 The page "Classes and report files" of the run has the original files, and the output and properties of each class.
 

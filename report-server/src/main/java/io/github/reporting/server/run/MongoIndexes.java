@@ -32,6 +32,7 @@ class MongoIndexes implements InitializingBean {
         results.createIndex(index("runId", 1, "updatedAt", 1));
 
         mongo.indexOps(RunContainer.class).createIndex(new CompoundIndexDefinition(new Document("runId", 1)));
+        mongo.indexOps("files.files").createIndex(new CompoundIndexDefinition(new Document("metadata.runId", 1)));
     }
 
     private static CompoundIndexDefinition index(String first, int firstOrder, String second, int secondOrder) {

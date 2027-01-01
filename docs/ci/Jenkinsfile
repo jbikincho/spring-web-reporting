@@ -1,0 +1,31 @@
+// Copy to the Jenkinsfile of the test project.
+// Needs a credential of the type "Secret text" with the ID report-api-key. Use one suite for each Jenkins job.
+pipeline {
+    agent any
+
+    environment {
+        REPORT_URL = 'http://reports.example.com:8080'
+        REPORT_API_KEY = credentials('report-api-key')
+        REPORT_SUITE = 'checkout-ui'
+        // The same key in all stages, so they report into one run.
+        REPORT_EXTERNAL_KEY = "jenkins-${env.BUILD_NUMBER}"
+        REPORT_META = "Branch=${env.BRANCH_NAME ?: 'main'};Build=${env.BUILD_NUMBER}"
+    }
+
+    stages {
+        // Maven with the JUnit or TestNG listener. For Playwright: npm ci && npx playwright test
+        stage('Test') {
+            steps {
+                sh 'mvn -B verify'
+            }
+        }
+    }
+
+    post {
+        // Also when tests failed
+        always {
+            sh '''curl -fsS -X POST -H "X-Api-Key: $REPORT_API_KEY" \
+                "$REPORT_URL/api/v1/suites/$REPORT_SUITE/runs/finish?externalKey=$REPORT_EXTERNAL_KEY"'''
+        }
+    }
+}

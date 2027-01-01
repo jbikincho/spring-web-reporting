@@ -4,7 +4,7 @@ Stores test results from JUnit, TestNG and Playwright in MongoDB and serves them
 
 **To connect a test project, see the [guide](docs/GUIDE.md).**
 
-Current state: steps 1 to 7 of the [development plan](docs/DESIGN.md#11-development-plan). JUnit, TestNG and Playwright tests report live, and report files can be imported after a run. Automatic deletion of old runs and backup come next.
+JUnit, TestNG and Playwright tests report live, and report files can be imported after a run. All steps of the [development plan](docs/DESIGN.md#11-development-plan) are done.
 
 ## Start with Docker
 
@@ -18,6 +18,31 @@ Then open http://localhost:8080.
 The passwords are applied when the database is first created. Changing them in `.env` later does not change them in an existing database.
 
 `docker compose down` stops both parts and keeps the data. Adding `-v` deletes the data too.
+
+## Old runs
+
+Runs are deleted one year after their start, with their results, logs and screenshots. The server checks this once a day, and 5 minutes after it starts. To change the period, set `REPORT_RETENTION_DAYS` in `.env` and run `docker compose up -d`. `0` keeps all runs.
+
+To delete a single run:
+
+```bash
+curl -X DELETE -H "X-Api-Key: <your key>" http://localhost:8080/api/v1/suites/checkout-ui/runs/1
+```
+
+## Backup
+
+```bash
+docker/backup.sh /path/to/backups       # creates reports-<date>.archive.gz
+docker/restore.sh /path/to/backups/reports-2027-01-01-030000.archive.gz
+```
+
+The server keeps running during a backup. Make it at a time without test runs, because a run that is in progress may be saved incompletely. Keep the files on another computer, and protect them like the reports. To make a backup every night and keep 30 days, add this to `crontab -e`:
+
+```
+0 2 * * * /path/to/spring-web-reporting/docker/backup.sh /path/to/backups && find /path/to/backups -name 'reports-*.archive.gz' -mtime +30 -delete
+```
+
+To move to a new server, copy the project and `.env`, and run `docker/restore.sh` there. It starts the database, loads the reports, and starts the server. If the database already has reports, it changes nothing, unless you add `--replace`, which deletes them first. Runs in the backup that are older than one year are deleted again soon after the start, unless `REPORT_RETENTION_DAYS` is higher or `0`.
 
 ## See a live run
 
@@ -79,6 +104,7 @@ You need JDK 25 or newer, and Docker running, because the integration tests star
 
 ```bash
 ./mvnw verify
+docker/test-backup.sh    # builds the Docker image, and restores a backup in separate containers
 ```
 
 ## Run the server outside Docker

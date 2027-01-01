@@ -7,9 +7,10 @@ import java.util.regex.Pattern;
 /** Finds the names of files in the output of a test. The rules come from report-js (MIT). */
 final class MentionedFiles {
 
-    private static final Pattern MARKER = Pattern.compile("\\[\\[ATTACHMENT\\|([^\\]]+)]]");
+    // The length of a path is limited, because logs can have lines of many megabytes.
+    private static final Pattern MARKER = Pattern.compile("\\[\\[ATTACHMENT\\|([^\\]]{1,1000}+)]]");
     private static final Pattern LOGGED_IMAGE = Pattern.compile("(?i)(?:screenshot|attachment|image)[^:=\\n]{0,40}[:=]"
-            + "[ \\t]*[\"']?([^\\s\"'<>]+\\.(?:png|jpe?g|gif|webp|bmp|svg))");
+            + "[ \\t]{0,20}[\"']?([^\\s\"'<>]{1,500}\\.(?:png|jpe?g|gif|webp|bmp|svg))");
     private static final Pattern FILE_ENTRY = Pattern.compile("(?i)screenshot|attachment");
 
     private MentionedFiles() {

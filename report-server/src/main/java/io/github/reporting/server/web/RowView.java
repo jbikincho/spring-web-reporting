@@ -48,7 +48,7 @@ public record RowView(
     /** @param javaNames whether names like "com.acme.LoginTest" are a package and a class */
     static RowView of(TestResult r, boolean javaNames) {
         String group = Stream.of(r.className(), r.container()).filter(Objects::nonNull).findFirst().orElse("Other tests");
-        int dot = javaNames && JAVA_CLASS.matcher(group).matches() ? group.lastIndexOf('.') : -1;
+        int dot = javaNames && group.length() <= 1000 && JAVA_CLASS.matcher(group).matches() ? group.lastIndexOf('.') : -1;
 
         var last = r.attempts().getLast();
         String message = last.failure() == null || last.failure().message() == null ? null

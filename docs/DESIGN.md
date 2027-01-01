@@ -1,6 +1,6 @@
 # Test report server: design and development plan
 
-Status: steps 1 to 7 of the development plan are implemented (1 January 2027).
+Status: all 8 steps of the development plan are implemented (1 January 2027).
 
 The tool stores the results of test runs in MongoDB and serves a web report for any past or current run. It accepts results from JUnit 5/6, TestNG and Playwright. The look of the report follows [report-js](https://github.com/jbikincho/report-js), which generates a one-off HTML file from JUnit XML. This tool adds history, search and real-time monitoring of runs in progress.
 
@@ -206,6 +206,7 @@ Screenshots, long logs and the original report files. Each file carries `runId` 
 | `test_results` | `runId, testKey` unique | Results of a run, safe repeated sending |
 | `test_results` | `runId, updatedAt` | Changes since the last page update |
 | `run_containers` | `runId` | Class-level data of a run |
+| `files.files` | `metadata.runId` | Deleting the files of a run |
 
 ## 5. Replicating the framework fields
 
@@ -420,8 +421,11 @@ report-js declares the MIT licence in `package.json` but has no licence file. We
 - **Pages** send a Content Security Policy that allows only the server's own scripts, so text from a test can never run as code.
 - **Uploaded files**: only PNG, JPEG, GIF and WebP are shown in the page. Everything else, including SVG and HTML, is sent as a download, because it can contain scripts.
 - **Size limits**: 200 MB and 50 parts per request, and 50 MB per file, configurable. The test result with its logs counts as one file. Playwright videos and traces are accepted only if switched on (`REPORT_ACCEPT_VIDEOS`, `REPORT_ACCEPT_TRACES`). Otherwise the result names them as missing.
-- **Retention**: a daily job deletes runs that started more than 365 days ago, with their results, logs and screenshots. The run itself is deleted last, so an interrupted job continues the next day. The period is configurable. Run numbering continues and is not reset. The same job removes files left behind by failed uploads.
-- **MongoDB** runs with a login, a named Docker volume and a scheduled `mongodump`. The design needs no multi-document transactions, so a single server is enough.
+- **Text patterns** that read uploaded logs have limited lengths, because some patterns need hours for a line of several megabytes.
+- **Retention**: a daily job deletes runs that started more than 365 days ago, with their results, logs and screenshots. A run that received something in the last 24 hours is kept until the next day. The run itself is deleted last, so an interrupted job continues the next day. The period is configurable (`REPORT_RETENTION_DAYS`, `0` keeps everything). Run numbering continues and is not reset.
+- **Leftovers**: the same job removes data without a run, files that no result uses, and unfinished uploads. It ignores files of the last 24 hours, because their result may still be on its way.
+- **Backup**: `docker/backup.sh` and `docker/restore.sh`. Every GitHub build restores a backup on an empty server and compares the data.
+- **MongoDB** runs with a login, and a named Docker volume. The design needs no multi-document transactions, so a single server is enough.
 - **Monitoring** uses Spring Boot Actuator health, including the database connection.
 
 ## 11. Development plan

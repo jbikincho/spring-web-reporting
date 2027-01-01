@@ -34,6 +34,7 @@ services:
       REPORT_API_KEYS: ${REPORT_API_KEYS:?Set REPORT_API_KEYS in .env, see .env.example}
       REPORT_ACCEPT_VIDEOS: ${REPORT_ACCEPT_VIDEOS:-false}
       REPORT_ACCEPT_TRACES: ${REPORT_ACCEPT_TRACES:-false}
+      REPORT_RETENTION_DAYS: ${REPORT_RETENTION_DAYS:-365}
     ports:
       - "${REPORT_PORT:-8080}:8080"
     healthcheck:

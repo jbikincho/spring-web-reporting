@@ -35,9 +35,8 @@ final class TestNgXmlParser {
     private static final Pattern DEFAULT_NAME = Pattern.compile("(?i)(surefire|command line|default|gradle) (suite|test)");
 
     /** For example "pay(java.lang.String,int)[pri:0, instance:shop.CartTest@222114ba, instance params:[Chrome]]". */
-    private static final Pattern SIGNATURE = Pattern.compile("([^.(]+\\([^)]*\\))(?:\\[pri:.*)?$", Pattern.DOTALL);
-    private static final Pattern FACTORY_PARAMETERS = Pattern.compile("instance params:\\[(.*?)](?:, attributes: |]$)",
-            Pattern.DOTALL);
+    private static final Pattern SIGNATURE = Pattern.compile("([^.(]++\\([^)]*+\\))(?:\\[pri:.*)?$", Pattern.DOTALL);
+    private static final String FACTORY_PARAMETERS = "instance params:[";
 
     /** The end of a default toString(), such as "User@1b28cdfa". It is different in every run. */
     private static final Pattern IDENTITY = Pattern.compile("@[0-9a-f]{3,8}\\b");
@@ -255,7 +254,7 @@ final class TestNgXmlParser {
         Matcher found = SIGNATURE.matcher(signature);
         // "CartTest.pay(java.lang.String,int)[pri:0, ...]" in the list of groups, without the class elsewhere
         int start = signature.indexOf('(');
-        if (start < 0 || !found.find(Math.max(0, signature.lastIndexOf('.', start) + 1))) {
+        if (start < 0 || !found.region(signature.lastIndexOf('.', start) + 1, signature.length()).lookingAt()) {
             return method.attribute("name") + "()";
         }
         return found.group(1).replaceAll(",(?! )", ", ");
@@ -266,8 +265,16 @@ final class TestNgXmlParser {
         if (method.attribute("test-instance-name") != null) {
             return method.attribute("test-instance-name");
         }
-        Matcher parameters = FACTORY_PARAMETERS.matcher(Objects.requireNonNullElse(method.attribute("signature"), ""));
-        return parameters.find() ? IDENTITY.matcher(parameters.group(1)).replaceAll("") : null;
+        String signature = Objects.requireNonNullElse(method.attribute("signature"), "");
+        int start = signature.indexOf(FACTORY_PARAMETERS) + FACTORY_PARAMETERS.length();
+        if (start < FACTORY_PARAMETERS.length()) {
+            return null;
+        }
+        int end = signature.indexOf("], attributes: ", start);
+        if (end < 0 && signature.endsWith("]]")) {
+            end = signature.length() - 2;
+        }
+        return end < start ? null : IDENTITY.matcher(signature.substring(start, end)).replaceAll("");
     }
 
     private static List<String> parametersOf(XmlElement method) {

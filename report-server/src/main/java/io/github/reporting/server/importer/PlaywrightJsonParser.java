@@ -25,7 +25,7 @@ import tools.jackson.databind.JsonNode;
 final class PlaywrightJsonParser {
 
     private static final int MAX_STEPS = 200;
-    private static final Pattern EXPECT = Pattern.compile("\\bexpect(\\.\\w+)*\\(");
+    private static final Pattern EXPECT = Pattern.compile("\\bexpect(?:\\.\\w{1,50}+){0,5}+\\(");
     private static final Pattern ERROR_TYPE = Pattern.compile("^(\\w+(?:Error|Exception))\\b");
 
     private final Times times;

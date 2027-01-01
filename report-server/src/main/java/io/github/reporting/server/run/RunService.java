@@ -111,7 +111,7 @@ public class RunService {
                 new Update().set("totals", current).set("outcome", current.outcome()), Run.class);
     }
 
-    private Run get(String suiteName, long runIndex) {
+    Run get(String suiteName, long runIndex) {
         var run = mongo.findOne(query(byIndex(suiteName, runIndex)), Run.class);
         if (run == null) {
             throw new RunNotFoundException(suiteName, runIndex);
