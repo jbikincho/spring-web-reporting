@@ -1,0 +1,38 @@
+# Copy to .gitlab-ci.yml of the test project.
+# Needs the variables REPORT_URL and REPORT_API_KEY in Settings > CI/CD > Variables. Mark the key as masked.
+stages: [test, report]
+
+variables:
+  REPORT_SUITE: checkout-ui
+  # The same key in all jobs, so they report into one run.
+  REPORT_EXTERNAL_KEY: gitlab-$CI_PIPELINE_ID
+  REPORT_META: Branch=$CI_COMMIT_REF_NAME;Commit=$CI_COMMIT_SHORT_SHA
+
+# Maven with the JUnit or TestNG listener. Delete the job that you do not need.
+maven:
+  stage: test
+  image: maven:3-eclipse-temurin-21
+  script:
+    - mvn -B verify
+
+# Playwright Test with the reporter in playwright.config.ts, in three parts at the same time.
+# The version of the image must be the version of @playwright/test.
+playwright:
+  stage: test
+  image: mcr.microsoft.com/playwright:v1.66.1-noble
+  parallel: 3
+  script:
+    - npm ci
+    - npx playwright test --shard=$CI_NODE_INDEX/$CI_NODE_TOTAL
+
+# Runs after all tests, also when some failed.
+finish-report:
+  stage: report
+  image:
+    name: curlimages/curl:latest
+    entrypoint: ['']
+  when: always
+  script:
+    - >
+      curl -fsS -X POST -H "X-Api-Key: $REPORT_API_KEY"
+      "$REPORT_URL/api/v1/suites/$REPORT_SUITE/runs/finish?externalKey=$REPORT_EXTERNAL_KEY"

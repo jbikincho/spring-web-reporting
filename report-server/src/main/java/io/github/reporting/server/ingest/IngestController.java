@@ -10,12 +10,14 @@ import io.github.reporting.server.SuiteName;
 import io.github.reporting.server.run.NewResult;
 import io.github.reporting.server.run.ResultService;
 import io.github.reporting.server.run.Run;
+import io.github.reporting.server.run.RunCleaner;
 import io.github.reporting.server.run.RunService;
 import io.github.reporting.server.run.StartRun;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -33,10 +35,12 @@ class IngestController {
 
     private final RunService runs;
     private final ResultService results;
+    private final RunCleaner cleaner;
 
-    IngestController(RunService runs, ResultService results) {
+    IngestController(RunService runs, ResultService results, RunCleaner cleaner) {
         this.runs = runs;
         this.results = results;
+        this.cleaner = cleaner;
     }
 
     /** 201 for a new run, 200 when the run with this externalKey already exists. */
@@ -78,6 +82,13 @@ class IngestController {
     @PostMapping("/finish")
     Run finishByKey(@PathVariable @SuiteName String suite, @RequestParam String externalKey) {
         return runs.finish(suite, runs.indexOf(suite, externalKey), null);
+    }
+
+    /** Deletes the run with its results and files. Its index is not used again. */
+    @DeleteMapping("/{index}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    void delete(@PathVariable @SuiteName String suite, @PathVariable long index) {
+        cleaner.delete(suite, index);
     }
 
     /** @param finishedAt the server's time is used when missing */

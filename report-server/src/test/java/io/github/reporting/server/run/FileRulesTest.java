@@ -29,6 +29,6 @@ class FileRulesTest {
     }
 
     private static FileRules rules(boolean videos, boolean traces) {
-        return new FileRules(new ReportProperties(true, List.of("key"), videos, traces));
+        return new FileRules(new ReportProperties(true, List.of("key"), videos, traces, 365));
     }
 }

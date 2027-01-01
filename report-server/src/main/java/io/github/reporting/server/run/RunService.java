@@ -28,6 +28,9 @@ public class RunService {
     /** Exists only in the database, to order the updates of the totals. */
     private static final String TOTALS_VERSION = "totalsVersion";
 
+    /** Exists only in the database, while a run is being deleted. */
+    static final String DELETING = "deleting";
+
     private final MongoTemplate mongo;
     private final TotalsCalculator totals;
 
@@ -61,10 +64,14 @@ public class RunService {
 
     /** Records that the test process is still working. Returns the run, or fails if it is missing or finished. */
     public Run touch(String suiteName, long runIndex) {
-        var run = mongo.findAndModify(query(byIndex(suiteName, runIndex).and("finished").is(false)),
+        var run = mongo.findAndModify(query(byIndex(suiteName, runIndex).and("finished").is(false).and(DELETING).ne(true)),
                 new Update().set("lastActivityAt", now()), RETURN_NEW, Run.class);
         if (run == null) {
-            throw new RunFinishedException(get(suiteName, runIndex));
+            var refused = get(suiteName, runIndex);
+            if (!refused.finished()) {
+                throw new RunNotFoundException(suiteName, runIndex); // it is being deleted
+            }
+            throw new RunFinishedException(refused);
         }
         return run;
     }
@@ -111,7 +118,7 @@ public class RunService {
                 new Update().set("totals", current).set("outcome", current.outcome()), Run.class);
     }
 
-    private Run get(String suiteName, long runIndex) {
+    Run get(String suiteName, long runIndex) {
         var run = mongo.findOne(query(byIndex(suiteName, runIndex)), Run.class);
         if (run == null) {
             throw new RunNotFoundException(suiteName, runIndex);

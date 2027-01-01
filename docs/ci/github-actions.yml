@@ -1,0 +1,59 @@
+# Copy to .github/workflows/tests.yml of the test project.
+# Needs the variable REPORT_URL and the secret REPORT_API_KEY in the settings of the repository.
+# The runner must be able to reach the report server. For a server in an internal network, use a self-hosted runner.
+name: Tests
+
+on:
+  push:
+  schedule:
+    - cron: '0 3 * * *'
+
+permissions:
+  contents: read
+
+env:
+  REPORT_URL: ${{ vars.REPORT_URL }}
+  REPORT_API_KEY: ${{ secrets.REPORT_API_KEY }}
+  REPORT_SUITE: checkout-ui
+  # The same key in all jobs, so they report into one run. Repeating the workflow makes a new run.
+  REPORT_EXTERNAL_KEY: github-${{ github.run_id }}-${{ github.run_attempt }}
+  REPORT_META: Branch=${{ github.ref_name }};Commit=${{ github.sha }}
+
+jobs:
+  # Maven with the JUnit or TestNG listener. Delete the job that you do not need.
+  maven:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      - run: mvn -B verify
+
+  # Playwright Test with the reporter in playwright.config.ts, in three parts at the same time.
+  playwright:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npx playwright install --with-deps
+      - run: npx playwright test --shard=${{ matrix.shard }}/3
+
+  # Runs after all others, also when tests failed.
+  finish-report:
+    needs: [maven, playwright]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: >
+          curl -fsS -X POST -H "X-Api-Key: $REPORT_API_KEY"
+          "$REPORT_URL/api/v1/suites/$REPORT_SUITE/runs/finish?externalKey=$REPORT_EXTERNAL_KEY"

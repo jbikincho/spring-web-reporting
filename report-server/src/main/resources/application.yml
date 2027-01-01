@@ -52,6 +52,8 @@ report:
   # Videos and Playwright traces are large, so they are stored only when this is switched on.
   accept-videos: ${REPORT_ACCEPT_VIDEOS:false}
   accept-traces: ${REPORT_ACCEPT_TRACES:false}
+  # Runs that started longer ago are deleted once a day. 0 keeps all runs.
+  retention-days: ${REPORT_RETENTION_DAYS:365}
 
 management:
   endpoints:

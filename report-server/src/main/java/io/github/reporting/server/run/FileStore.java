@@ -60,6 +60,10 @@ public class FileStore {
         }
     }
 
+    void deleteAllOf(ObjectId runId) {
+        gridFs.delete(Query.query(Criteria.where("metadata.runId").is(runId)));
+    }
+
     /** Cuts before the limit without splitting a character that takes several bytes. */
     static String beginning(byte[] utf8, int limit) {
         int end = limit;
