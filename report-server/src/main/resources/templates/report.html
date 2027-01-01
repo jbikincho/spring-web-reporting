@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(|${run.verdict} - ${run.suiteName} #${run.index}|)}"></head>
+<body data-page="report" th:data-path="@{/suites/{s}/runs/{i}(s=${run.suiteName},i=${run.index})}"
+      th:data-since="${since}" th:data-finished="${run.finished}">
+<a class="skip-link" href="#results">Skip to results</a>
+
+<svg hidden>
+  <symbol id="i-passed" viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-failed" viewBox="0 0 16 16"><path d="M4.5 4.5l7 7M11.5 4.5l-7 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol>
+  <symbol id="i-skipped" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.25" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M4.5 11.5l7-7" stroke="currentColor" stroke-width="1.75"/></symbol>
+  <symbol id="i-running" viewBox="0 0 16 16"><circle cx="8" cy="8" r="3" fill="currentColor"/></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap">
+    <div id="summary">
+      <th:block th:fragment="summary">
+        <nav class="crumbs" aria-label="Breadcrumb">
+          <a th:href="@{/}">All suites</a>
+          <a th:href="@{/suites/{s}(s=${run.suiteName})}" th:text="${run.suiteName}"></a>
+          <span th:text="|Run ${run.index}|"></span>
+          <span class="neighbours">
+            <a th:if="${neighbours.previous != null}" th:href="@{/suites/{s}/runs/{i}(s=${run.suiteName},i=${neighbours.previous})}">Previous run</a>
+            <a th:if="${neighbours.next != null}" th:href="@{/suites/{s}/runs/{i}(s=${run.suiteName},i=${neighbours.next})}">Next run</a>
+          </span>
+        </nav>
+        <div class="top-grid">
+          <div>
+            <p class="report-title"><span th:text="${run.title}"></span> <span th:fragment="status(run)" class="status" th:classappend="${run.finished} ? 's-finished' : 's-progress'" th:text="${run.status}"></span></p>
+            <h1 class="verdict" th:classappend="|v-${run.style}|" th:text="${run.verdict}"></h1>
+            <p class="verdict-sub" th:text="${run.summary}"></p>
+            <progress th:if="${run.progressPercent != null}" max="100" th:value="${run.progressPercent}" aria-label="Tests done"></progress>
+            <p class="inactive" th:if="${run.inactiveSince != null}">No activity since <time th:datetime="${run.inactiveSince}" th:text="${run.inactiveSince}"></time>. The test process may have stopped.</p>
+          </div>
+          <dl class="run-meta">
+            <div><dt>Started</dt><dd><time th:datetime="${run.startedAt}" th:text="${run.startedAt}"></time></dd></div>
+            <div><dt>Duration</dt><dd th:text="${run.duration}"></dd></div>
+            <div th:if="${run.hostname != null}"><dt>Host</dt><dd th:text="${run.hostname}"></dd></div>
+            <div th:each="m : ${run.meta}"><dt th:text="${m.name}"></dt><dd th:text="${m.value}"></dd></div>
+          </dl>
+        </div>
+      </th:block>
+    </div>
+    <p id="connection" class="inactive" role="status" hidden>The connection to the server is lost. Trying again.</p>
+    <nav class="strip" id="strip" aria-label="Every test in execution order"></nav>
+    <div class="controls">
+      <div class="filters" role="group" aria-label="Show tests">
+        <button type="button" class="filter" data-filter="all" aria-pressed="true">All <b></b></button>
+        <button type="button" class="filter f-failed" data-filter="failed" aria-pressed="false"><i></i>Failed <b></b></button>
+        <button type="button" class="filter f-skipped" data-filter="skipped" aria-pressed="false"><i></i>Skipped <b></b></button>
+        <button type="button" class="filter f-passed" data-filter="passed" aria-pressed="false"><i></i>Passed <b></b></button>
+        <button type="button" class="filter f-running" data-filter="running" aria-pressed="false" hidden><i></i>Running <b></b></button>
+      </div>
+      <div class="tools">
+        <label class="search"><span class="sr">Search tests</span><input type="search" placeholder="Search tests and messages" id="q" autocomplete="off"></label>
+        <button type="button" class="link" id="toggle-all">Expand all</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="results" class="wrap">
+  <section th:each="g : ${groups}" class="cls" th:data-group="${g.key}">
+    <header class="cls-head">
+      <h2><span class="cls-name" th:text="${g.name}"></span><span class="cls-pkg" th:text="${g.packageName}"></span></h2>
+      <p class="cls-counts"></p>
+    </header>
+    <ol class="tests">
+      <th:block th:each="row : ${g.rows}"><li th:replace="~{:: row(${row})}"></li></th:block>
+    </ol>
+  </section>
+  <p class="empty" id="empty" hidden></p>
+</main>
+
+<template id="group-template">
+  <section class="cls">
+    <header class="cls-head">
+      <h2><span class="cls-name"></span><span class="cls-pkg"></span></h2>
+      <p class="cls-counts"></p>
+    </header>
+    <ol class="tests"></ol>
+  </section>
+</template>
+
+<dialog id="lightbox" aria-label="Screenshot">
+  <form method="dialog"><button class="lb-close">Close</button></form>
+  <img alt="">
+  <p class="lb-caption"></p>
+</dialog>
+
+<th:block th:if="false">
+  <li th:fragment="row(row)" class="test" th:classappend="|st-${row.status}|" th:id="|r-${row.id}|"
+      th:data-version="${row.version}" th:data-order="${row.order}" th:data-status="${row.status}"
+      th:data-search="${row.search}" th:data-duration="${row.durationMs}" th:data-group="${row.group}"
+      th:data-group-name="${row.groupName}" th:data-group-package="${row.groupPackage}">
+    <button type="button" class="test-row" aria-expanded="false" th:aria-controls="|d-${row.id}|" th:disabled="${!row.expandable}">
+      <span class="st-icon"><svg aria-hidden="true"><use th:href="|#i-${row.status}|"></use></svg><span class="sr" th:text="${row.statusLabel}"></span></span>
+      <span class="test-main">
+        <span class="test-name" th:text="${row.name}"></span>
+        <span class="fail-preview" th:if="${!row.failurePreview.isEmpty()}" th:text="${row.failurePreview}"></span>
+        <span class="skip-reason" th:if="${row.skipReason != null}" th:text="${row.skipReason}"></span>
+      </span>
+      <span class="test-meta"><span class="tag" th:each="b : ${row.badges}" th:text="${b}"></span><span class="dur" th:text="${row.duration}"></span><span class="chev" aria-hidden="true" th:if="${row.expandable}"></span></span>
+    </button>
+    <div class="test-detail" th:if="${row.expandable}" th:id="|d-${row.id}|" hidden></div>
+  </li>
+</th:block>
+</body>
+</html>

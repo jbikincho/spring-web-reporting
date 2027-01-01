@@ -85,14 +85,20 @@ public class RunService {
         return get(suiteName, runIndex);
     }
 
-    /** Includes a result that was being saved at the moment the run was finished. */
+    /**
+     * Includes results that were being saved at the moment the run was finished. Several requests can do this at once
+     * and overwrite each other with older totals, so each one checks again after writing until the totals are right.
+     */
     void refreshIfFinished(ObjectId runId) {
-        var run = mongo.findById(runId, Run.class);
-        if (run == null || !run.finished()) {
-            return;
-        }
-        var current = totals.calculate(runId);
-        if (!current.equals(run.totals())) {
+        while (true) {
+            var run = mongo.findById(runId, Run.class);
+            if (run == null || !run.finished()) {
+                return;
+            }
+            var current = totals.calculate(runId);
+            if (current.equals(run.totals())) {
+                return;
+            }
             mongo.updateFirst(query(where("_id").is(runId)),
                     new Update().set("totals", current).set("outcome", current.outcome()), Run.class);
         }

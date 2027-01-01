@@ -2,19 +2,31 @@
 
 Stores test results from JUnit, TestNG and Playwright in MongoDB and serves them as a web report.
 
-Current state: steps 1 and 2 of the [development plan](docs/DESIGN.md#11-development-plan). Results can be sent, stored and read through the API. There are no report pages yet.
+Current state: steps 1 to 3 of the [development plan](docs/DESIGN.md#11-development-plan). Results sent through the API appear live in the web report. The listeners for the test frameworks come next.
 
 ## Start with Docker
 
 ```bash
 cp .env.example .env      # then set your own passwords and API key
 docker compose up -d --build --wait
-curl http://localhost:8080/actuator/health
 ```
+
+Then open http://localhost:8080.
 
 The passwords are applied when the database is first created. Changing them in `.env` later does not change them in an existing database.
 
 `docker compose down` stops both parts and keeps the data. Adding `-v` deletes the data too.
+
+## See a live run
+
+The simulator plays 20 example tests as if they were running now. It needs only JDK 25.
+
+```bash
+set -a; . ./.env; set +a
+REPORT_API_KEY="$REPORT_API_KEYS" java simulator/Simulator.java --suite checkout-ui
+```
+
+Open the printed link while it runs. `--pause 3000` makes it slower, `--copies 250` sends 5,000 tests, and `--no-finish` acts like a crashed test process.
 
 ## Send and read results
 
@@ -61,7 +73,7 @@ All requests are listed in the [design](docs/DESIGN.md#8-rest-api).
 
 ## Build and test
 
-You need JDK 25 or newer, and Docker running, because the integration tests start a real MongoDB.
+You need JDK 25 or newer, and Docker running, because the integration tests start a real MongoDB. They also open the pages in Chromium, which is downloaded on the first run.
 
 ```bash
 ./mvnw verify

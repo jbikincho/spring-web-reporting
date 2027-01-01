@@ -1,0 +1,8 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head><title th:text="|${run.verdict} - ${run.suiteName} #${run.index}|"></title></head>
+<body th:data-since="${since}" th:data-finished="${run.finished}">
+<div id="summary"><th:block th:replace="~{report :: summary}"></th:block></div>
+<ol><th:block th:each="row : ${rows}"><li th:replace="~{report :: row(${row})}"></li></th:block></ol>
+</body>
+</html>
